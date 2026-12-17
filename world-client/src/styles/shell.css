@@ -12,11 +12,10 @@
   gap: var(--gap-3);
   margin-top: 12px;
   padding: 8px 12px;
-  background: var(--surface-glass);
+  background: var(--surface-solid);
   border: 1px solid var(--border-soft);
   border-top: 2px solid var(--amber-rim);
   border-radius: 0 0 var(--radius-md) var(--radius-md);
-  backdrop-filter: blur(12px) saturate(115%);
   box-shadow: 0 10px 26px var(--shadow-soft);
   position: relative;
   z-index: 20;
@@ -326,11 +325,10 @@
   width: min(var(--col), 100%);
   display: grid;
   gap: 0;
-  background: var(--surface-dock);
+  background: var(--surface-solid);
   border: 1px solid var(--border-soft);
   border-top: 2px solid var(--amber-rim);
   border-radius: var(--radius-md);
-  backdrop-filter: blur(12px) saturate(115%);
   box-shadow: var(--shadow-panel);
   overflow: hidden;
   transition: border-color var(--dur-med) ease, box-shadow var(--dur-med) ease;
@@ -772,10 +770,9 @@ footer,
   z-index: 70;
   padding: 6px 10px;
   color: var(--ink-soft);
-  background: var(--surface-glass);
+  background: var(--surface-solid);
   border: 1px solid var(--border-soft);
   border-radius: var(--radius-md);
-  backdrop-filter: blur(8px);
   box-shadow: 3px 3px 0 var(--shadow-soft);
   font-family: var(--font-pixel);
   font-size: 10px;
