@@ -333,8 +333,16 @@ async function pickEmptyCell(page, margin = 12) {
     }
   }
   if (candidates.length === 0) throw new Error('屏幕上没有不被面板盖住的空格子');
+  // 只认真正点得到画布的格子：左上角 #village-hud 的头像按钮叠在画布上，
+  // 只按面板矩形避让会选中头像条下面的格子，点击被按钮吃掉（见 L1-11b / L2-1）。
+  const hitCanvas = await page.evaluate((points) => {
+    const canvas = document.querySelector('#app canvas') ?? document.querySelector('canvas');
+    return points.map(({ x, y }) => document.elementFromPoint(x, y) === canvas);
+  }, candidates.map(({ x, y }) => ({ x, y })));
+  const reachable = candidates.filter((_, index) => hitCanvas[index] === true);
+  if (reachable.length === 0) throw new Error('屏幕上没有被面板或 HUD 盖住、且点得到画布的空格子');
   // 取离镜头中心最近的一个，误差最小。
-  return candidates[0];
+  return reachable[0];
 }
 
 async function openStatusByClick(page, villager) {
@@ -388,6 +396,11 @@ async function pickUncoveredVillager(page, excludeIds, options = {}) {
       (rect) => x >= rect.left - margin && x <= rect.right + margin && y >= rect.top - margin && y <= rect.bottom + margin,
     );
     if (covered) continue;
+    const hitCanvas = await page.evaluate(([px, py]) => {
+      const canvas = document.querySelector('#app canvas') ?? document.querySelector('canvas');
+      return document.elementFromPoint(px, py) === canvas;
+    }, [x, y]);
+    if (!hitCanvas) continue;
     return { villager, x, y };
   }
   return null;
@@ -740,137 +753,91 @@ async function l1(browser) {
     await checkAsync('L1-10b', '500ms 内目标自己走出该格 → 取消，不开面板（BUG-2 修复）', async () => {
       const walker = await openPage(browser, 'time=noon&feed=off&speed=60');
       try {
-        let blanks = 0;
-        let stayed = 0;
-        let offscreen = 0;
-        let noSample = 0;
-        for (let attempt = 0; attempt < 6; attempt += 1) {
-          await resetPanels(walker.page);
-          const seed = await walker.page.evaluate(() => window.Oracle.view());
-          const seedTarget = seed.villagers.find((item) => item.visible && item.walking);
-          if (seedTarget === undefined) {
-            await walker.page.waitForTimeout(500);
-            noSample += 1;
-            continue;
-          }
-          // 60 倍速下村民约 1 格/秒（view 的 pos 单位就是格），随机按住只有约
-          // 一半概率在 500ms 内换格——撞运气不算样本。这里的做法是等她**走到
-          // 格边**：按前两次采样估出速度，算「到下一格线还要多久」，只在 200–380ms
-          // 之间按下去。低于 200ms 会在我派发 touchStart 之前就换格（按到空格），
-          // 高于 380ms 又可能过了 500ms 定时器；这个窗口正好夹在投影/派发的
-          // ~150ms 延迟与定时器之间。隔壁格中心是按压点，所以还要独占一格。
-          await focusCell(walker.page, cellOf(seedTarget.pos));
-          let prev = null;
-          let target = null;
-          let before = null;
-          const huntUntil = Date.now() + 5000;
-          while (Date.now() < huntUntil && target === null) {
-            const now = Date.now();
-            const view = await walker.page.evaluate(() => window.Oracle.view());
-            const visible = view.villagers.filter((item) => item.visible);
-            if (prev !== null) {
-              for (const item of visible) {
-                const last = prev.get(item.id);
-                if (last === undefined) continue;
-                const dx = item.pos.x - last.x;
-                const dy = item.pos.y - last.y;
-                if (Math.abs(dx) < 0.005 && Math.abs(dy) < 0.005) continue;
-                const alongX = Math.abs(dx) >= Math.abs(dy);
-                const delta = alongX ? dx : dy;
-                const value = alongX ? item.pos.x : item.pos.y;
-                const gap = delta > 0
-                  ? Math.floor(value) + 1 - value
-                  : value - Math.floor(value);
-                const speed = Math.abs(delta) / Math.max(now - last.at, 1);
-                const eta = gap / Math.max(speed, 0.0001);
-                if (eta < 200 || eta > 380) continue;
-                const cell = cellOf(item.pos);
-                const co = visible.filter((other) => (
-                  Math.floor(other.pos.x) === cell.x && Math.floor(other.pos.y) === cell.y
-                ));
-                if (co.length !== 1) continue;
-                target = { id: item.id, name: item.name, eta: Math.round(eta) };
-                before = { x: cell.x, y: cell.y };
-                break;
-              }
+        // 不再「估她什么时候走到格边」碰运气：先冻结世界，按在目标身上后再用
+        // debugStepWorld 按世界毫秒推进，让目标在 500ms 定时器触发前换格。
+        // 样本与机器帧率、CDP 往返延迟无关，Linux CI 上也能稳定造出来。
+        const seed = await walker.page.evaluate(() => {
+          window.Oracle.debugHoldWorld(true);
+          for (let ms = 0; ms <= 60000; ms += 2000) {
+            const view = window.Oracle.view();
+            const walking = view.villagers.find((item) => item.visible && item.walking);
+            if (walking !== undefined) {
+              const x = Math.floor(walking.pos.x);
+              const y = Math.floor(walking.pos.y);
+              const same = view.villagers.filter((other) => other.visible
+                && Math.floor(other.pos.x) === x && Math.floor(other.pos.y) === y).length;
+              if (same === 1) return { id: walking.id, name: walking.name, x, y };
             }
-            prev = new Map(visible.map((item) => [item.id, { x: item.pos.x, y: item.pos.y, at: now }]));
-            if (target === null) await walker.page.waitForTimeout(60);
+            window.Oracle.debugStepWorld(2000);
           }
-          if (target === null) {
-            noSample += 1;
-            continue; // 5 秒内没等到贴格边的行走样本。
-          }
-          const point = await pointOfCell(walker.page, before);
-          if (
-            point.point.x < 0 || point.point.y < 0
-            || point.point.x > point.snapshot.rect.width || point.point.y > point.snapshot.rect.height
-          ) {
-            offscreen += 1;
-            continue; // 这一格在视野外，点不到。
-          }
-          const cdp = await walker.context.newCDPSession(walker.page);
-          let startedOnTarget = false;
-          let leftAt = null;
-          const pressAt = Date.now();
-          try {
-            await cdp.send('Input.dispatchTouchEvent', {
-              type: 'touchStart',
-              touchPoints: [{ x: point.x, y: point.y, id: 1, radiusX: 2, radiusY: 2, force: 1 }],
-            });
-            // 按下的一刻她还在这一格且独占，这次按压才算「按在她身上」。
-            const atPress = await walker.page.evaluate(({ id, cell }) => {
+          return null;
+        });
+        assert(seed !== null, '推进 60 秒世界时间也没等到「独占一格的行走村民」样本');
+
+        await focusCell(walker.page, { x: seed.x, y: seed.y });
+        const point = await pointOfCell(walker.page, { x: seed.x, y: seed.y });
+        assert(
+          point.point.x >= 0 && point.point.y >= 0
+            && point.point.x <= point.snapshot.rect.width && point.point.y <= point.snapshot.rect.height,
+          `目标格 (${seed.x},${seed.y}) 聚焦后仍在视野外`,
+        );
+        await clearPointerLog(walker.page);
+        const cdp = await walker.context.newCDPSession(walker.page);
+        let stepped = null;
+        try {
+          await cdp.send('Input.dispatchTouchEvent', {
+            type: 'touchStart',
+            touchPoints: [{ x: point.x, y: point.y, id: 1, radiusX: 2, radiusY: 2, force: 1 }],
+          });
+          await walker.page.waitForFunction(() => (window.__pointerLog ?? []).some((entry) => entry.type === 'pointerdown'));
+          // 等两个浏览器帧，确保 Phaser 已把这一下 pointerdown 交给 beginLongPress()。
+          await walker.page.evaluate(() => new Promise((resolve) => {
+            requestAnimationFrame(() => requestAnimationFrame(() => resolve(null)));
+          }));
+          const atPress = await walker.page.evaluate(({ id, cell }) => {
+            const view = window.Oracle.view();
+            const own = view.villagers.find((i) => i.id === id);
+            const same = view.villagers.filter((i) => i.visible
+              && Math.floor(i.pos.x) === cell.x && Math.floor(i.pos.y) === cell.y).length;
+            return {
+              same,
+              onCell: own !== undefined
+                && Math.floor(own.pos.x) === cell.x && Math.floor(own.pos.y) === cell.y,
+            };
+          }, { id: seed.id, cell: { x: seed.x, y: seed.y } });
+          assert(atPress.onCell && atPress.same === 1, `${seed.name} 尚未离开时按压样本已不成立`);
+
+          // 一次 evaluate 里推进世界：每 1000ms 世界时间查一次（speed=60 时一格约 60000ms），
+          // 人一换格就停；整段是同步执行，远快于 500ms 墙钟定时器。
+          stepped = await walker.page.evaluate(({ id, cell }) => {
+            for (let step = 1; step <= 120; step += 1) {
+              window.Oracle.debugStepWorld(1000);
               const view = window.Oracle.view();
               const own = view.villagers.find((i) => i.id === id);
-              const same = view.villagers.filter((i) => i.visible
-                && Math.floor(i.pos.x) === cell.x && Math.floor(i.pos.y) === cell.y).length;
-              return { pos: own?.pos ?? null, same };
-            }, { id: target.id, cell: before });
-            startedOnTarget = atPress.pos !== null
-              && Math.floor(atPress.pos.x) === before.x
-              && Math.floor(atPress.pos.y) === before.y
-              && atPress.same === 1;
-            // 500ms 定时器触发前她必须已经换格，否则弹面板是合理的，不能拿来判 bug。
-            while (Date.now() - pressAt < 450) {
-              await walker.page.waitForTimeout(30);
-              const during = await walker.page.evaluate((id) => window.Oracle.view().villagers.find((i) => i.id === id), target.id);
-              if (during === undefined) {
-                leftAt = Date.now() - pressAt;
-                break;
-              }
-              const at = cellOf(during.pos);
-              if (at.x !== before.x || at.y !== before.y) {
-                leftAt = Date.now() - pressAt;
-                break;
-              }
+              if (own === undefined) return { left: true, ms: step * 1000, to: null };
+              const at = { x: Math.floor(own.pos.x), y: Math.floor(own.pos.y) };
+              if (at.x !== cell.x || at.y !== cell.y) return { left: true, ms: step * 1000, to: at };
             }
-            const remaining = 700 - (Date.now() - pressAt);
-            if (remaining > 0) await walker.page.waitForTimeout(remaining);
-          } finally {
-            await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }).catch(() => {});
-            await cdp.detach();
-          }
-          if (!startedOnTarget) {
-            blanks += 1;
-            continue; // 按空了，不算样本。
-          }
-          if (leftAt === null) {
-            stayed += 1;
-            continue; // 500ms 时她还在原格，弹面板是合理结果。
-          }
-          await walker.page.waitForTimeout(150);
-          const live = await walker.page.evaluate((id) => window.Oracle.view().villagers.find((i) => i.id === id), target.id);
+            return { left: false, ms: 120000, to: null };
+          }, { id: seed.id, cell: { x: seed.x, y: seed.y } });
+          assert(stepped.left, `${seed.name} 在 120 秒世界时间内都没走出格 (${seed.x},${seed.y})，样本不成立`);
+
+          // 等 500ms 长按定时器走完（再留 150ms 余量），此时她早已不在原格。
+          await walker.page.waitForTimeout(650);
           const state = await panelState(walker.page);
-          const after = live === undefined ? null : cellOf(live.pos);
-          assert(!state.villager, `${target.name} 在 ${leftAt}ms 走出格 (${before.x},${before.y})`
-            + `${after === null ? '并离场' : `到 (${after.x},${after.y})`}，手指没动，`
-            + `却照样开了记忆面板「${state.villagerTitle}」`);
-          assert(!state.unit, '走开后还弹了状态菜单');
-          return `${target.name} 在 ${leftAt}ms 走出格 (${before.x},${before.y})`
-            + `${after === null ? '并离场' : `到 (${after.x},${after.y})`}，按住到 700ms 手指未动 → 0 个面板`;
+          assert(!state.villager, `${seed.name} 已走到下一格，500ms 后却仍开了记忆面板「${state.villagerTitle}」`);
+          assert(!state.unit, '长按取消后却叠开了状态菜单');
+        } finally {
+          await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }).catch(() => {});
+          await cdp.detach();
         }
-        throw new Error('6 次都没造出「按住的人在 500ms 内自己走出该格」的样本'
-          + `（按空 ${blanks} 次，按下后没换格 ${stayed} 次，贴格边样本没等到 ${noSample} 次，格在视野外 ${offscreen} 次）`);
+        await walker.page.waitForTimeout(150);
+        const afterUp = await panelState(walker.page);
+        // 抬手那一下若只是普通点击命中此刻站在原点位的别人，开状态菜单是合理的；
+        // 长按路径本身不能留下记忆面板。原点格此刻应已空。
+        assert(!afterUp.villager, `抬手后仍残留记忆面板「${afterUp.villagerTitle}」`);
+        const dest = stepped.to === null ? '离场' : `(${stepped.to.x},${stepped.to.y})`;
+        return `${seed.name} 按下后 ${stepped.ms}ms（世界时间）走出格 (${seed.x},${seed.y}) → ${dest}，按住到 500ms 定时器触发未动 → 0 个记忆面板`;
       } finally {
         await walker.context.close();
       }

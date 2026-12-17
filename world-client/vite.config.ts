@@ -67,9 +67,19 @@ function treeIdentityPlugin(): Plugin {
 export default defineConfig({
   base: './',
   plugins: [treeIdentityPlugin()],
+  // 依赖预构建只扫真正的入口页：Vite 默认会递归扫根目录下所有 *.html，
+  // 本地验收产物（tmp/verify* 等未跟踪目录）里有几十份 HTML 快照，会把
+  // optimizer 卡在 scanning dependencies...，连 /@vite/client 都迟迟不回。
+  optimizeDeps: {
+    entries: ['index.html'],
+  },
   server: {
     port: clientPort,
     strictPort: true,
+    // 验收产物目录只写不读，别让文件监听在它们上面空转（热更新只关心源码）。
+    watch: {
+      ignored: ['**/tmp/**', '**/dist/**'],
+    },
     // 前端吃 `/api/events`（只增日志）与 `/api/world/intent`（意图）。
     // 走代理而不是直连 127.0.0.1:8000：浏览器看到的是同一个 origin，
     // 页面上不必为本地开发开 CORS，部署时换个反代也一样。
@@ -77,5 +87,23 @@ export default defineConfig({
       '/api': { target: apiTarget, changeOrigin: false },
     },
   },
-  build: { target: 'es2022', outDir: 'dist', emptyOutDir: true },
+  build: {
+    target: 'es2022',
+    outDir: 'dist',
+    emptyOutDir: true,
+    // Phaser 4 引擎本体 minify 后约 1.37MB，无法再拆；默认 500kB 阈值会对这份
+    // 已知 vendor 持续报警。阈值设 1500kB：只盯超过引擎体量的意外膨胀。
+    chunkSizeWarningLimit: 1500,
+    // Phaser 4 引擎本体约 2MB、几乎不可再 tree-shake；与业务代码分开成独立
+    // vendor chunk：业务改版不会让浏览器重新下载整份引擎，入口 chunk 也回到小体积。
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            { name: 'phaser-vendor', test: /node_modules[\\/]phaser[\\/]/ },
+          ],
+        },
+      },
+    },
+  },
 });

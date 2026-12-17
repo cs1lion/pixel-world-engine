@@ -17,7 +17,7 @@
  * 断言四件事：
  *   - 绕过 UI 直接 POST 超长 / 控制字符 → 422 + 理由（不是 200 + unknown）；
  *   - 面板发一句合法神谕 → 回执成功、天气真的变了、事件日志多一条天气记录、
- *     写出的存档 schemaVersion 仍是 5；
+ *     写出的存档 schemaVersion 仍是当前版本；
  *   - 客户端直接调 `Oracle.say` 送超长 → 服务端的 4xx 回执照抄到屏上，不吞；
  *   - 面板那条路收到 4xx（用 route 注入真服务端会回的那种 422）→ 原句回到输入框。
  *     这条是「版本漂移」的形状：旧前端上限 500、新服务端 200，面板照样能发出去。
@@ -26,6 +26,7 @@
 import { chromium } from '@playwright/test';
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:http';
+import { readFileSync } from 'node:fs';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -40,6 +41,11 @@ const CLIENT_PORT = Number(process.env.PWE_E2E_CLIENT_PORT ?? 5291);
 const API = `http://127.0.0.1:${API_PORT}`;
 const BASE = `http://127.0.0.1:${CLIENT_PORT}/`;
 const SAVE_KEY = 'xiaoxi.pixel-world.save.v1';
+// 直接从存档定义读当前版本，避免存档升版后这里悄悄过期（曾硬编码 5 而实际是 8）。
+const SAVE_SOURCE = readFileSync(join(CLIENT, 'src', 'world', 'save.ts'), 'utf8');
+const SCHEMA_MATCH = /export const CURRENT_SCHEMA_VERSION = (\d+);/.exec(SAVE_SOURCE);
+if (SCHEMA_MATCH === null) throw new Error('读不到 src/world/save.ts 的 CURRENT_SCHEMA_VERSION');
+const CURRENT_SCHEMA_VERSION = Number(SCHEMA_MATCH[1]);
 
 const results = [];
 let failures = 0;
@@ -179,7 +185,10 @@ async function main() {
   await waitForHttp(`${API}/api/events?limit=1`, '服务进程起来');
   console.log(`  真服务  ${API}（事件库 ${eventDb}）`);
 
-  const vite = spawn(process.execPath, [join(CLIENT, 'node_modules', 'vite', 'bin', 'vite.js')], {
+  const vite = spawn(process.execPath, [
+    join(CLIENT, 'node_modules', 'vite', 'bin', 'vite.js'),
+    '--host', '127.0.0.1',
+  ], {
     cwd: CLIENT,
     env: {
       ...process.env,
@@ -241,10 +250,11 @@ async function main() {
   const page = await context.newPage();
   const pageErrors = [];
   page.on('pageerror', (error) => pageErrors.push(String(error)));
-  await page.goto(`${BASE}?time=noon&speed=1&debug=1`, { waitUntil: 'load' });
-  await until(() => page.evaluate(() => window.Oracle !== undefined), '场景挂上 window.Oracle');
+  // 冷启动时 Vite dev 要预构建 Phaser（本机首次约 20s），30s 默认超时不够。
+  await page.goto(`${BASE}?time=noon&speed=1&debug=1`, { waitUntil: 'load', timeout: 120_000 });
+  await until(() => page.evaluate(() => window.Oracle !== undefined), '场景挂上 window.Oracle', 30_000);
   // 首帧之后世界才有村民与天气可读。
-  await until(() => page.evaluate(() => window.Oracle.view().villagers.length > 0), '村民上场');
+  await until(() => page.evaluate(() => window.Oracle.view().villagers.length > 0), '村民上场', 30_000);
   const weatherStart = await page.evaluate(() => window.Oracle.view().weather);
 
   // ------------------------------------------------------- 浏览器旁路（真 4xx）
@@ -303,7 +313,7 @@ async function main() {
     return `id ${baselineId}→${weather[0].id}，payload=${JSON.stringify(weather[0].payload)}；本页新增 ${events.length} 条`;
   });
 
-  await checkAsync('E2E-3c', '存档写盘后 schemaVersion 仍是 5', async () => {
+  await checkAsync('E2E-3c', '存档写盘后 schemaVersion 仍是当前版本', async () => {
     await page.click('#save-now');
     const saved = await until(
       async () => {
@@ -313,9 +323,9 @@ async function main() {
       '存档写入 localStorage',
     );
     const save = JSON.parse(saved);
-    eq(save.schemaVersion, 5, '存档 schemaVersion');
+    eq(save.schemaVersion, CURRENT_SCHEMA_VERSION, '存档 schemaVersion');
     const status = await page.evaluate(() => window.Oracle.saveStatus());
-    eq(status.schemaVersion, 5, 'saveStatus 的 schemaVersion');
+    eq(status.schemaVersion, CURRENT_SCHEMA_VERSION, 'saveStatus 的 schemaVersion');
     return `存档 ${save.schemaVersion}，saveStatus ${status.schemaVersion}`;
   });
 

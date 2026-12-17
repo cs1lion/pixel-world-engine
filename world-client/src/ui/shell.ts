@@ -33,7 +33,10 @@ export function bindShell(handlers: ShellHandlers = {}): void {
       hint.hidden = true;
     };
     document.querySelector<HTMLFormElement>('#oracle')?.addEventListener('submit', dismiss, { once: true });
-    document.querySelector<HTMLElement>('#stage')?.addEventListener('pointerdown', dismiss, { once: true });
+    // 收起会改变画布上方的高度：挂在 pointerup（而不是 pointerdown）上，
+    // 让这一次点击先按按下时的布局完整结束，避免 pointerdown 里收起提示条
+    // 触发滚动锚定、把同一手势的抬手坐标算偏（存档重开后第一次点人点不中）。
+    document.querySelector<HTMLElement>('#stage')?.addEventListener('pointerup', dismiss, { once: true });
   }
 
   const input = document.querySelector<HTMLInputElement>('#utterance');
