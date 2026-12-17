@@ -1,0 +1,32 @@
+name: Bug 报告
+description: 报告可复现的缺陷（模拟、渲染、存档、服务端或仓库工具链）
+title: "[bug] "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: 发生了什么
+      description: 实际行为与预期行为各一句话。
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: 复现步骤
+      description: 命令、输入、世界种子或存档路径；能附最小验证命令最好。
+      placeholder: |
+        1. cd world-client && npm run dev
+        2. ...
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: 验证读数 / 日志
+      description: 跑过的命令与输出首行、截图或控制台报错。
+  - type: input
+    id: env
+    attributes:
+      label: 环境
+      placeholder: "Node / Python / 浏览器 / 提交 SHA"
