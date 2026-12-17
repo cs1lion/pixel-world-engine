@@ -25,24 +25,58 @@ export function bindShell(handlers: ShellHandlers = {}): void {
   const debug = params.get('debug') === '1' || params.get('debug') === '';
   if (maintenance !== null) maintenance.hidden = !debug;
 
-  // 开场提示收起：第一次提交神谕、或第一次点画布。两个都是**可枚举的用户动作**，
-  // 不用计时器、不依赖帧，也不做淡出过渡——收起只发生在用户真的动手之后。
+  // 开场提示收起：第一次提交神谕、第一次点画布，或点卡片上的收起钮。
+  // 两个是**可枚举的用户动作**，不用计时器、不依赖帧，也不做淡出过渡。
+  // v3 起它浮在画布左下角，不再参与页面高度，所以不需要再等 pointerup 才隐藏。
   const hint = document.querySelector<HTMLElement>('#entry-hint');
   if (hint !== null) {
     const dismiss = (): void => {
       hint.hidden = true;
     };
     document.querySelector<HTMLFormElement>('#oracle')?.addEventListener('submit', dismiss, { once: true });
-    // 收起会改变画布上方的高度：挂在 pointerup（而不是 pointerdown）上，
-    // 让这一次点击先按按下时的布局完整结束，避免 pointerdown 里收起提示条
-    // 触发滚动锚定、把同一手势的抬手坐标算偏（存档重开后第一次点人点不中）。
     document.querySelector<HTMLElement>('#stage')?.addEventListener('pointerup', dismiss, { once: true });
+    document.querySelector<HTMLButtonElement>('#entry-hint-close')?.addEventListener('click', dismiss);
   }
+
+  // 沉浸模式：把界面壳淡出，只留居中的画布。`I` 切换，`Esc` 退出；
+  // 鼠标移动时短暂露出顶栏、神谕坞与取景胶囊，停手后自己淡回去。
+  const immersiveToggle = document.querySelector<HTMLButtonElement>('#immersive-toggle');
+  const immersiveExit = document.querySelector<HTMLButtonElement>('#immersive-exit');
+  let immersive = false;
+  let peekTimer: number | null = null;
+  const clearPeek = (): void => {
+    if (peekTimer !== null) {
+      window.clearTimeout(peekTimer);
+      peekTimer = null;
+    }
+    document.body.classList.remove('chrome-awake');
+  };
+  const setImmersive = (on: boolean): void => {
+    immersive = on;
+    clearPeek();
+    document.body.classList.toggle('immersive', on);
+    immersiveToggle?.setAttribute('aria-pressed', String(on));
+  };
+  const peekChrome = (): void => {
+    if (!immersive) return;
+    document.body.classList.add('chrome-awake');
+    if (peekTimer !== null) window.clearTimeout(peekTimer);
+    peekTimer = window.setTimeout(() => {
+      peekTimer = null;
+      document.body.classList.remove('chrome-awake');
+    }, 1800);
+  };
+  immersiveToggle?.addEventListener('click', () => setImmersive(!immersive));
+  immersiveExit?.addEventListener('click', () => setImmersive(false));
+  document.addEventListener('pointermove', peekChrome, { passive: true });
 
   const input = document.querySelector<HTMLInputElement>('#utterance');
 
   document.addEventListener('keydown', (event) => {
     const key = event.key.toLowerCase();
+    const target = event.target as HTMLElement | null;
+    const tag = target?.tagName?.toLowerCase();
+    const typing = tag === 'input' || tag === 'textarea' || tag === 'select' || target?.isContentEditable === true;
 
     if (key === 'k' && (event.ctrlKey || event.metaKey)) {
       // 浏览器自己的 Ctrl+K 是地址栏搜索，抢过来要挡默认行为。
@@ -56,10 +90,14 @@ export function bindShell(handlers: ShellHandlers = {}): void {
       return;
     }
 
+    if (key === 'i' && !event.ctrlKey && !event.metaKey && !event.altKey && !typing) {
+      event.preventDefault();
+      setImmersive(!immersive);
+      return;
+    }
+
     if (event.key === '?') {
-      const target = event.target as HTMLElement | null;
-      const tag = target?.tagName?.toLowerCase();
-      if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+      if (typing) return;
       if (handlers.openHelp !== undefined) {
         event.preventDefault();
         handlers.openHelp();
@@ -68,6 +106,10 @@ export function bindShell(handlers: ShellHandlers = {}): void {
     }
 
     if (event.key === 'Escape') {
+      if (immersive) {
+        setImmersive(false);
+        return;
+      }
       if (handlers.isPaletteOpen?.() === true) handlers.closePalette?.();
       else if (handlers.isHelpOpen?.() === true) handlers.closeHelp?.();
     }

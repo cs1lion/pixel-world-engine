@@ -154,11 +154,22 @@ export function bindWorldSwitcherAndLlmBar(): void {
       });
   });
 
-  const brand = topbar.querySelector('.brand');
-  if (brand !== null && brand.parentElement === topbar) {
-    brand.after(wrap, llmBtn);
+  // 顶栏现在是一行三栏（品牌 / 状态 / 动作）。世界切换与全员大模型收进
+  // 右侧动作组，排在「命令」之前；找不到动作组时才退回插在品牌后面。
+  const actions = topbar.querySelector<HTMLElement>('#topbar-actions');
+  if (actions !== null) {
+    const anchor = actions.querySelector<HTMLElement>('#palette-open');
+    for (const node of [wrap, llmBtn]) {
+      if (anchor !== null) actions.insertBefore(node, anchor);
+      else actions.append(node);
+    }
   } else {
-    topbar.prepend(wrap, llmBtn);
+    const brand = topbar.querySelector('.brand');
+    if (brand !== null && brand.parentElement === topbar) {
+      brand.after(wrap, llmBtn);
+    } else {
+      topbar.prepend(wrap, llmBtn);
+    }
   }
   topbar.after(toast);
 }

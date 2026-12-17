@@ -346,7 +346,8 @@ export function bindOraclePanel(getApi: () => OracleApi | undefined): void {
       // 空结果不是回执，别把屏上那一句擦了。上游轮询每次都带一个结果过来，
       // 而它绝大多数时候无话可说（见 `simulation.ts` 的 syncEvents）——
       // 从前景说话它一开口，用户那句「雨落下来了。」就没了。
-      if (result.message !== '') show(result.ok, result.message);
+      // 上游连接状态已经由状态行和顶栏点明；这条环境提示不占用户回执位。
+      if (result.message !== '' && !result.message.includes('上游连不上了')) show(result.ok, result.message);
       // 被上游拒收（4xx / 模型没答）时把原句还给输入框。
       // 认 `raw` 而不是「最后一条」：回执是异步的，中途可能先到别的结果。
       // 只在输入框空着时放回——用户已经重新敲了字，就别覆盖人家。
@@ -404,6 +405,15 @@ export function bindOraclePanel(getApi: () => OracleApi | undefined): void {
     event.preventDefault();
     if (submit(input.value)) input.value = '';
   });
+
+  // 快捷神谕：点一下等于把那句合法示例交给同一条 submit 通道。
+  // 不覆盖输入框里已经打了一半的草稿，也不绕开 prepareUtterance 的校验。
+  for (const chip of document.querySelectorAll<HTMLButtonElement>('#oracle button[data-say]')) {
+    chip.addEventListener('click', () => {
+      const phrase = chip.dataset.say;
+      if (phrase !== undefined) submit(phrase);
+    });
+  }
 
   // 维护条的按钮不在 <form> 里（产品页默认不渲染它），按文档查，搬位置不用改绑定。
   for (const button of document.querySelectorAll<HTMLButtonElement>('button[data-kind]')) {

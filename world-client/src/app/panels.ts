@@ -82,6 +82,9 @@ export function bindPanels(wiring: PanelWiring): PanelHandles {
     saveNow: () => {
       oracleAs<SaveOracle>()?.saveNow();
     },
+    toggleImmersive: () => {
+      document.querySelector<HTMLButtonElement>('#immersive-toggle')?.click();
+    },
   };
 
   const palette = bindCommandPalette({

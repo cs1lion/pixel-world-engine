@@ -21,6 +21,8 @@ export interface CommandContext {
   readonly setAutoPhase?: () => void;
   readonly miracle?: (kind: 'light' | 'tree' | 'cat') => void;
   readonly saveNow?: () => void;
+  /** 切换沉浸模式：与点画布右下角「沉浸」按钮、按 `I` 同一条路径。 */
+  readonly toggleImmersive?: () => void;
 }
 
 interface CommandSpec {
@@ -197,6 +199,15 @@ export const COMMAND_SPECS: readonly CommandSpec[] = [
     subtitle: '把此刻的世界写进单槽',
     keywords: ['save', '保存', '存档'],
     run: (ctx) => ctx.saveNow?.(),
+  },
+  {
+    id: 'system:immersive',
+    group: '系统',
+    title: '切换沉浸模式',
+    subtitle: '收起界面，只留画布；按 I 或 Esc 也能开关',
+    keys: 'I',
+    keywords: ['immersive', '沉浸', '专注', '画布', '全屏'],
+    run: (ctx) => ctx.toggleImmersive?.(),
   },
   {
     id: 'system:focus-oracle',

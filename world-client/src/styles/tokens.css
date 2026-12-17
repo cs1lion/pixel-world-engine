@@ -44,6 +44,9 @@
   --shadow-hard: color-mix(in srgb, var(--base) 72%, transparent);
   --shadow-soft: color-mix(in srgb, var(--base) 52%, transparent);
   --grid-dot: color-mix(in srgb, var(--line) 18%, transparent);
+  --surface-dock: color-mix(in srgb, var(--panel) 88%, transparent);
+  --shadow-panel: 0 12px 30px var(--shadow-soft), inset 0 1px 0 color-mix(in srgb, var(--ink) 8%, transparent);
+  --focus-ring: 0 0 0 3px var(--amber-wash);
 
   /* ── 字体 ─────────────────────────────────────────────────────────── */
   --font-pixel: "Fusion Pixel", ui-monospace, "Cascadia Mono", "Noto Sans Mono CJK SC", monospace;
@@ -60,6 +63,9 @@
   --radius-sm: 2px;
   --radius-md: 4px;
   --radius-pill: 999px;
+  --dur-fast: 120ms;
+  --dur-med: 180ms;
+  --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
 
   /* ── 层级 ─────────────────────────────────────────────────────────── */
   --z-hud: 5;

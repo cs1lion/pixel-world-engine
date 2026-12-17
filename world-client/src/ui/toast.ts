@@ -89,8 +89,21 @@ export function createToastStack(host: HTMLElement | null, options: ToastOptions
 export function bindToasts(getApi: () => OracleApi | undefined, options: ToastOptions = {}): ToastHandle {
   const host = document.querySelector<HTMLElement>('#toast-stack');
   const stack = createToastStack(host, options);
+  /** 神谕坞在不在视口里：在的话 `#reply` 已经写着同一条，不再重复弹一条。 */
+  const oracleDockInView = (): boolean => {
+    const dock = document.querySelector<HTMLElement>('#command-dock') ?? document.querySelector<HTMLElement>('#oracle');
+    if (dock === null) return false;
+    const rect = dock.getBoundingClientRect();
+    return rect.bottom > 0 && rect.top < window.innerHeight && rect.right > 0 && rect.left < window.innerWidth;
+  };
   whenApi(getApi, (api) => {
     api.onResult((result) => {
+      const message = result.message.trim();
+      if (message === '') return;
+      // 上游连接状态归顶栏「上游离线」与状态行管；这只环境提示不是玩家这句话的
+      // 回执，不再额外弹一条 toast 把视线从世界拉走。
+      if (message.includes('上游连不上了')) return;
+      if (result.ok && oracleDockInView()) return;
       stack.push(result.message, toneForReceipt(result.ok));
     });
   });
