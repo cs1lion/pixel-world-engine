@@ -44,12 +44,12 @@
     "fixture:check": "node scripts/fixture-check.ts"
   },
   "dependencies": {
-    "phaser": "4.2.1"
+    "phaser": "4.3.0"
   },
   "devDependencies": {
-    "@playwright/test": "^1.61.1",
+    "@playwright/test": "^1.66.0",
     "@types/node": "^24.19.2",
     "typescript": "5.9.3",
-    "vite": "8.3.4"
+    "vite": "8.4.2"
   }
 }
