@@ -83,7 +83,7 @@ jobs:
           cache: 'npm'
           cache-dependency-path: world-client/package-lock.json
         if: needs.changes.outputs.client_changed == 'true' || needs.changes.outputs.workflow_changed == 'true'
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
           cache: 'pip'
@@ -393,7 +393,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         if: needs.changes.outputs.server_changed == 'true' || needs.changes.outputs.workflow_changed == 'true'
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         if: needs.changes.outputs.server_changed == 'true' || needs.changes.outputs.workflow_changed == 'true'
         with:
           python-version: '3.12'
