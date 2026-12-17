@@ -91,9 +91,10 @@ export default defineConfig({
     target: 'es2022',
     outDir: 'dist',
     emptyOutDir: true,
-    // Phaser 4 引擎本体 minify 后约 1.37MB，无法再拆；默认 500kB 阈值会对这份
-    // 已知 vendor 持续报警。阈值设 1500kB：只盯超过引擎体量的意外膨胀。
-    chunkSizeWarningLimit: 1500,
+    // Phaser 4 引擎本体 minify 后 1.37MB（4.2.1）→ 1.55MB（4.3.0），无法再拆；
+    // 默认 500kB 阈值会对这份已知 vendor 持续报警。阈值设 1700kB：只盯超过
+    // 引擎体量的意外膨胀。
+    chunkSizeWarningLimit: 1700,
     // Phaser 4 引擎本体约 2MB、几乎不可再 tree-shake；与业务代码分开成独立
     // vendor chunk：业务改版不会让浏览器重新下载整份引擎，入口 chunk 也回到小体积。
     rolldownOptions: {
