@@ -242,7 +242,7 @@
 - 现状入口清单（改前，文件:行号，详见 `entry-color/entry.txt`）
   - `index.html:888` `#hud-load`；`index.html:913` `#status`；`index.html:902` `#stage`；
     `index.html:921-925` `#oracle` + `#utterance`；`index.html:1072` `#paper-clock`。
-  - `main.ts:92` 世界在模块顶层同步建好；`main.ts:123` `new Phaser.Game`；`main.ts:142` 立即启动场景。
+  - `app/bootstrap.ts` 世界在启动装配里同步建好；`app/game.ts#createGame` `new Phaser.Game`；`app/bootstrap.ts` 立即启动场景。
   - `SandboxScene.ts#preload`（`?art=1` 时装位图素材）；`SandboxScene.ts#create`；834 烘焙地形（`bakeLayer`）；912 镜头 delayedCall(0) 平移到祭坛；4239 setPhase；1092 默认时相；1065-1070 游玩时钟从 0 起算。
   - `SandboxScene.ts#create`；834 烘焙地形（`bakeLayer`）；912 镜头 delayedCall(0) 平移到祭坛；
     4239 setPhase；1092 默认时相；1065-1070 游玩时钟与自动切换。

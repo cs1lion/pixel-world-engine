@@ -1,0 +1,291 @@
+/* ==========================================================================
+   画布内叠层：左上角时钟/头像条、右上角小地图、动态中文 overlay、脚下快捷条、通知
+   ========================================================================== */
+
+/* ── 左上角：时钟天气牌 + 村民头像条 ─────────────────────────────────── */
+
+#village-hud {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  z-index: var(--z-hud);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  pointer-events: none;
+}
+
+#village-hud > * { pointer-events: auto; }
+
+#village-clock {
+  align-self: flex-start;
+  padding: 4px 10px;
+  color: var(--ink);
+  background: color-mix(in srgb, var(--panel) 92%, transparent);
+  border: 1px solid var(--border-soft);
+  border-left: 2px solid var(--amber);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-pixel);
+  font-size: 11px;
+  line-height: 1.35;
+  white-space: nowrap;
+  backdrop-filter: blur(8px);
+  box-shadow: 3px 3px 0 var(--shadow-soft);
+}
+
+#village-strip { display: flex; gap: 4px; }
+
+.village-avatar {
+  position: relative;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  color: var(--ink);
+  background: color-mix(in srgb, var(--panel) 90%, transparent);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-sm);
+  font: 12px/1 var(--font-pixel);
+  cursor: pointer;
+  backdrop-filter: blur(6px);
+  box-shadow: 2px 2px 0 var(--shadow-soft);
+  transition: transform 120ms ease, border-color 120ms ease;
+}
+
+.village-avatar:hover { transform: translateY(-1px); border-color: var(--amber); }
+.village-avatar.away { opacity: 0.45; }
+.village-avatar.selected,
+.village-avatar.following { border-color: var(--amber); }
+.village-avatar.following { color: var(--amber); box-shadow: 2px 2px 0 var(--amber-wash); }
+
+.village-avatar-face { display: block; }
+
+.village-avatar-badge {
+  position: absolute;
+  top: -8px;
+  right: -5px;
+  padding: 1px 3px;
+  font-size: 9px;
+  line-height: 1;
+  color: var(--amber);
+  background: var(--panel);
+  border: 1px solid var(--border-hair);
+  border-radius: var(--radius-sm);
+  white-space: nowrap;
+}
+
+#village-follow {
+  align-self: flex-start;
+  padding: 2px 7px;
+  font-size: 10px;
+}
+
+/* ── 右上角：小地图 ───────────────────────────────────────────────────── */
+
+#minimap {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: var(--z-hud);
+  line-height: 0;
+  background: var(--base);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-sm);
+  box-shadow: 3px 3px 0 var(--shadow-soft);
+  cursor: crosshair;
+}
+
+#minimap canvas { display: block; image-rendering: pixelated; }
+
+/* ── 世界动态 overlay（中文只走 DOM） ─────────────────────────────────── */
+
+#world-overlay {
+  position: absolute;
+  z-index: 6;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.setting-region-label {
+  position: absolute;
+  transform: translateX(-50%);
+  color: var(--ink);
+  opacity: 0.72;
+  font: 12px/1 var(--font-pixel);
+  text-shadow: 1px 1px 0 var(--base);
+  white-space: nowrap;
+}
+
+.overlay-name {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  color: var(--ink);
+  font: 12px/1.2 var(--font-pixel);
+  text-shadow: 0 1px 0 var(--base);
+  white-space: nowrap;
+}
+
+.overlay-name,
+.label-name,
+#world-overlay .villager-name {
+  padding: 1px 7px;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--panel) 84%, transparent);
+  backdrop-filter: blur(4px);
+  text-shadow: 0 1px 2px var(--base);
+}
+
+.overlay-bubble {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  z-index: var(--z-overlay);
+  padding: 3px 7px;
+  color: var(--paper-ink);
+  background: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  font: 12px/1.35 var(--font-pixel);
+  white-space: nowrap;
+  box-shadow: 2px 2px 0 var(--shadow-soft);
+}
+
+/* 像素尾巴：实心小三角，朝下指着角色。 */
+.overlay-bubble::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -5px;
+  margin-left: -3px;
+  width: 0;
+  height: 0;
+  border-left: 3px solid transparent;
+  border-right: 3px solid transparent;
+  border-top: 4px solid var(--line);
+}
+.overlay-bubble::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -3px;
+  margin-left: -2px;
+  width: 0;
+  height: 0;
+  border-left: 2px solid transparent;
+  border-right: 2px solid transparent;
+  border-top: 3px solid var(--ink);
+}
+
+.overlay-reveal {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  z-index: 6;
+  padding: 2px 6px;
+  color: var(--paper-ink);
+  background: color-mix(in srgb, var(--ink) 84%, transparent);
+  border-bottom: 1px solid var(--line-faint);
+  font: 11px/1.35 var(--font-pixel);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.placement-label {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  z-index: var(--z-overlay);
+  padding: 2px 6px;
+  color: var(--paper-ink);
+  background: color-mix(in srgb, var(--ink) 84%, transparent);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  font: 11px/1.35 var(--font-pixel);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* ── 脚下快捷条（挂在 #world-overlay 里，跟着投影走） ─────────────────── */
+
+#villager-quick-bar,
+.villager-quick-bar {
+  position: absolute;
+  z-index: 8;
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  background: color-mix(in srgb, var(--panel) 90%, transparent);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-md);
+  box-shadow: 2px 2px 0 var(--shadow-soft);
+  transform: translate(-50%, 0);
+  pointer-events: auto;
+  white-space: nowrap;
+}
+
+#villager-quick-bar .quick-action,
+.villager-quick-bar .quick-action {
+  padding: 2px 7px;
+  font-size: 11px;
+}
+
+/* ── 通知（右下角堆叠，由 ui/toast.ts 驱动） ──────────────────────────── */
+
+#toast-stack {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: var(--z-toast);
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: flex-end;
+  gap: var(--gap-2);
+  max-width: min(360px, calc(100vw - 32px));
+  pointer-events: none;
+}
+
+.toast {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  max-width: 100%;
+  padding: 9px 12px;
+  color: var(--ink);
+  background: var(--surface-solid);
+  border: 1px solid var(--border-soft);
+  border-left: 3px solid var(--line);
+  border-radius: var(--radius-sm);
+  box-shadow: 4px 4px 0 var(--shadow-hard);
+  font-size: 12px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  pointer-events: auto;
+  animation: toast-in 160ms steps(3, end);
+}
+
+.toast--good { border-left-color: var(--amber); }
+.toast--bad { border-left-color: var(--warn); color: var(--ink); }
+.toast--info { border-left-color: var(--line); color: var(--ink-soft); }
+
+.toast-icon {
+  flex: 0 0 auto;
+  font-family: var(--font-pixel);
+  font-size: 10px;
+  line-height: 1.9;
+  color: var(--amber);
+}
+.toast--bad .toast-icon { color: var(--warn); }
+.toast--info .toast-icon { color: var(--dim); }
+
+.toast-close {
+  flex: 0 0 auto;
+  padding: 0 4px;
+  color: var(--dim);
+  background: transparent;
+  border: 0;
+  font-size: 13px;
+  line-height: 1.4;
+}
+.toast-close:hover { color: var(--ink); background: transparent; }
+
+@keyframes toast-in {
+  from { transform: translateY(6px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}

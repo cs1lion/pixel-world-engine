@@ -208,11 +208,12 @@ test('5. 会话缓存超限：旧楼回退为「无脚注」，绝不显示错�
 
 test('6. 长违规文案走 textContent，且有 CSS 兜底不撑破面板', () => {
   const panel = read('ui/building-panel.ts');
-  const html = readFileSync(join(ROOT, 'index.html'), 'utf8');
+  // v2：样式搬出 index.html，按模块住在 src/styles/panels.css。
+  const css = readFileSync(join(ROOT, 'src/styles/panels.css'), 'utf8');
   assert.match(panel, /node\.textContent = text/, '拼 violations 的 line() 只能是 textContent');
   assert.doesNotMatch(panel, /innerHTML/, '不许拼 HTML');
   assert.match(
-    html,
+    css,
     /#building-panel-body \.building-landing[^}]*overflow-wrap:\s*anywhere/,
     '.building-landing 需要 overflow-wrap: anywhere',
   );

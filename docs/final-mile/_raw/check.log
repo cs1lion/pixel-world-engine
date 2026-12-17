@@ -1,0 +1,5 @@
+
+> pixel-world-client@0.1.0 check
+> node scripts/check-types.ts
+
+check-types：语法 0 处 / 语义 0 处

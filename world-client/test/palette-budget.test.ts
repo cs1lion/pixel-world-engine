@@ -13,7 +13,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { WORLD } from '../src/world/palette-data.ts';
 import { parseBlueprint, parseBlueprintTable, BlueprintError } from '../src/world/blueprints.ts';
 import { buildWorld, buildWorldFromSave } from '../src/world/setup.ts';
@@ -32,14 +32,18 @@ const prefabRaw = (): Record<string, Record<string, unknown>> =>
 
 const blueprints = () => parseBlueprintTable(prefabRaw());
 
-/** 把 index.html 的 <style> 拆成“源色集合”：十六进制字面量与 rgba() 的 RGB 三分量。 */
+/** 把 UI 样式源色拆成“源色集合”：v2 起样式拆在 src/styles/*.css（外加 index.html 里若仍有 <style>）。 */
 function uiSourceColors(): string[] {
+  const fromCss = readdirSync(new URL('../src/styles', import.meta.url))
+    .filter((name) => name.endsWith('.css'))
+    .map((name) => readText(`../src/styles/${name}`))
+    .join('\n');
   const html = readText('../index.html');
-  const style = /<style[^>]*>([\s\S]*?)<\/style>/.exec(html)?.[1] ?? '';
-  const bare = style.replace(/\/\*[\s\S]*?\*\//g, ' ');
+  const inlineStyle = /<style[^>]*>([\s\S]*?)<\/style>/.exec(html)?.[1] ?? '';
+  const style = `${fromCss}\n${inlineStyle}`.replace(/\/\*[\s\S]*?\*\//g, ' ');
   const found: string[] = [];
-  for (const match of bare.matchAll(/#([0-9a-fA-F]{6})\b/g)) found.push(`#${match[1].toLowerCase()}`);
-  for (const match of bare.matchAll(/rgba?\(([^)]*)\)/g)) {
+  for (const match of style.matchAll(/#([0-9a-fA-F]{6})\b/g)) found.push(`#${match[1].toLowerCase()}`);
+  for (const match of style.matchAll(/rgba?\(([^)]*)\)/g)) {
     const channels = match[1]
       .split(/[,/\s]+/)
       .map((part) => part.trim())
@@ -95,15 +99,15 @@ const PROPOSED_WORLD: Record<string, string> = {
   charcoal: '#5a463e',
 };
 const PROPOSED_UI = [
-  '#e8e2d2',
-  '#24211b',
-  '#8e968c',
-  '#171b18',
-  '#666a62',
-  '#2b322c',
+  '#f4ecd8',
+  '#1d1a14',
+  '#9aa69c',
+  '#12181a',
+  '#5e6f6c',
+  '#263330',
   '#e3a13c',
-  '#0c0f0d',
-  '#c8876a',
+  '#070b0c',
+  '#d97757',
 ];
 
 test('WORLD 的每个 token 值都等于提案 24 色（换值必须变红）', () => {

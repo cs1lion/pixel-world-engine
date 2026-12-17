@@ -112,8 +112,15 @@ test('3. 指标只从建筑形状算：重叠、留白、连通率、淹没格',
 
 test('4. 施工时钟与存档路径：生产唯一的一份', () => {
   const simulation = readFileSync(join(ROOT, 'src/world/simulation.ts'), 'utf8');
+  const contracts = readFileSync(join(ROOT, 'src/world/simulation-types.ts'), 'utf8');
   const save = readFileSync(join(ROOT, 'src/world/save.ts'), 'utf8');
-  assert.match(simulation, /const CONSTRUCTION_MS = 3200/, '施工时长只能在 Simulation 定义一次');
+  const kernel = `${simulation}\n${contracts}`;
+  assert.match(kernel, /const CONSTRUCTION_MS = 3200/, '施工时长只能在 Simulation 契约模块定义一次');
+  assert.equal(
+    (kernel.match(/const CONSTRUCTION_MS = 3200/g) ?? []).length,
+    1,
+    '施工时长定义了两份：simulation.ts 与 simulation-types.ts 只能留一处',
+  );
   assert.match(save, /'world\.constructions\[\]'/, '施工剩余毫秒必须进存档路径集合');
   assert.doesNotMatch(simulation, /constructionTicksRemaining/, '生产里不该出现评测用的逻辑拍');
 });

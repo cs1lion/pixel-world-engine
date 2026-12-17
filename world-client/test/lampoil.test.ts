@@ -67,6 +67,7 @@ test('world/simulation.ts 不认识 lampoil', () => {
  *
  * - `types.ts`：`VillagerSnapshot` 的字段声明。渲染层从快照读油，走的是这条路。
  * - `simulation.ts`：五处纯搬运——声明、初始化、快照、存、读回。
+ * - `simulation-types.ts`：`Villager` 内部状态接口的 `lampOil` 字段声明（v2 从 simulation.ts 抽出）。
  * - `save.ts`：读档时的范围校验（0..1）与老档补默认值。那是**形状**检查，
  *   不是世界判定：一个越界的数不会让世界走不同的路，只会让存档被拒。
  * - `lampoil.ts`：模型自己，注释里提到存档字段名。
@@ -74,6 +75,7 @@ test('world/simulation.ts 不认识 lampoil', () => {
 const MAY_TOUCH_LAMPOIL: Readonly<Record<string, string>> = {
   'types.ts': 'VillagerSnapshot 的字段声明',
   'simulation.ts': '五处纯搬运',
+  'simulation-types.ts': 'Villager 内部状态接口的 lampOil 字段声明',
   'save.ts': '读档范围校验与老档补默认值',
   'lampoil.ts': '模型自己',
 };

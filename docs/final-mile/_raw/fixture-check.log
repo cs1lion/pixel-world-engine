@@ -1,0 +1,8 @@
+build-demolish-rebuild     101  237.9   51  PASS
+creator-dayclose-rejected  12   4.9     18  PASS
+memory-decay-20d           480  489.6   42  PASS
+natural-bond-witness       12   37.3    20  PASS
+timetable-daily-markers    396  347.0   39  PASS
+timetable-night-close      517  424.1   25  PASS
+
+合计：6 条夹具，195 项断言，6 通过 / 0 失败，回放共 1540.8ms

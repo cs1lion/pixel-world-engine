@@ -36,6 +36,7 @@ from fastapi import APIRouter, FastAPI, Query, Request
 from fastapi.responses import JSONResponse
 
 from creation_ledger.api import register_routes as register_creation_ledger_routes
+from api_v2.router import mount_v2
 from events.log import DEFAULT_LIMIT, MAX_LIMIT, EventLog, EventValidationError
 from events.world_changes import router as world_changes_router
 from events.world_changes import register_error_handler as register_world_change_errors
@@ -97,7 +98,7 @@ def create_app(
     creation_ledger_root: Path | None = None,
 ) -> FastAPI:
     """装配一个 app。测试传内存库、临时记忆目录与临时账本目录，生产传文件库。"""
-    app = FastAPI(title="pixel-world-server", version="0.1.0")
+    app = FastAPI(title="pixel-world-server", version="2.0.0")
     event_log = log if log is not None else EventLog()
     app.state.event_log = event_log
     # 记忆与事件日志共享同一个 log：证据链拿它核对，每日快照从它派生。
@@ -122,4 +123,6 @@ def create_app(
         return JSONResponse(status_code=422, content={"detail": str(exc)})
 
     register_world_change_errors(app)
+    # API v2：版本化、统一信封、Pydantic 响应模型；v1 的 /api/* 全部原样保留为兼容面。
+    mount_v2(app)
     return app

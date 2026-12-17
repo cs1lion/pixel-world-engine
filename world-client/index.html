@@ -3,1542 +3,63 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>莞尔的世界 · 神谕沙盒</title>
-    <style>
-      @font-face {
-        font-family: "Fusion Pixel";
-        src: url("/fonts/fusion-pixel-12px-monospaced-zh_hans.otf.woff2") format("woff2");
-        font-weight: 400;
-        font-style: normal;
-        font-display: swap;
-      }
-      :root {
-        color-scheme: dark;
-        --font-pixel: "Fusion Pixel", ui-monospace, "Cascadia Mono", "Noto Sans Mono CJK SC", monospace;
-        --ink: #e8e2d2;         /* U1 纸面 / 亮文字 */
-        --dim: #8e968c;         /* U3 次要文字 */
-        --panel: #171b18;       /* U4 面板底 */
-        --line: #666a62;        /* U5 结构边框：对页面底 3.49:1、对面板 3.15:1（2026-11-05 由 #2b322c 换值） */
-        --line-faint: #2b322c;  /* U5b 面板内部细线/点线：只做分隔，不承担 3:1 */
-        --amber: #e3a13c;       /* U6 焦点琥珀（与世界共享） */
-        --paper-ink: #24211b;   /* U2 纸上墨字 */
-        --base: #0c0f0d;        /* U7 页面底 / 投影 */
-        --warn: #c8876a;        /* U8 警告 / 错误 */
-      }
-      * { box-sizing: border-box; }
-      body {
-        margin: 0;
-        min-height: 100vh;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        gap: 12px;
-        padding: 0 16px 32px;
-        background: var(--base);
-        color: var(--ink);
-        font: 13px/1.6 ui-monospace, "Cascadia Mono", "Noto Sans Mono CJK SC", monospace;
-      }
-      /* 顶栏：产品页常驻，不随内容滚动。用普通流而不是 fixed——固定层会压到
-         canvas 上，而调色板截图要求画布包围盒是整数像素且没有 DOM 叠着。 */
-      #topbar {
-        width: 100%;
-        max-width: 960px;
-        display: flex;
-        align-items: baseline;
-        gap: 14px;
-        padding: 12px 2px 10px;
-        border-bottom: 1px solid var(--line);
-      }
-      #topbar .brand {
-        font-family: var(--font-pixel);
-        font-size: 13px;
-        letter-spacing: 0.2em;
-        white-space: nowrap;
-      }
-      #hud-load { color: var(--dim); font-size: 12px; flex: 1 1 auto; }
-      #hud-net {
-        font-family: var(--font-pixel);
-        font-size: 11px;
-        padding: 1px 6px;
-        border: 1px solid var(--line);
-        color: var(--dim);
-        white-space: nowrap;
-      }
-      #hud-net.bad { color: var(--warn); border-color: var(--warn); }
-      #topbar .hintkey {
-        color: var(--dim);
-        font-size: 11px;
-        white-space: nowrap;
-      }
-      #topbar .hintkey kbd {
-        font: inherit;
-        padding: 1px 5px;
-        border: 1px solid var(--line);
-        color: var(--ink);
-      }
-      /* 开场提示：第一次进来的人先看到「能做什么」，而不是一块空画布。
-         只占一行、在画布**上面**的普通流里——画布包围盒不能被 DOM 压住，
-         调色板截图要求它保持整数像素且没有叠层（见 #topbar 那段）。
-         颜色全部复用现有变量：提示本身是中性的，强调色只留给主按钮。 */
-      #entry-hint {
-        width: 720px;
-        max-width: 100%;
-        display: flex;
-        gap: 10px;
-        align-items: baseline;
-        padding: 6px 10px;
-        background: var(--panel);
-        border: 1px solid var(--line);
-        border-left: 2px solid var(--line);
-        color: var(--ink);
-        font-size: 12px;
-        line-height: 1.5;
-      }
-      #entry-hint[hidden] { display: none; }
-      #entry-hint .entry-hint-tag {
-        color: var(--dim);
-        white-space: nowrap;
-        letter-spacing: 0.08em;
-      }
-      #entry-hint kbd {
-        font: inherit;
-        padding: 1px 5px;
-        border: 1px solid var(--line);
-        color: var(--ink);
-      }
-      header { text-align: center; }
-      h1 { margin: 0; font-size: 24px; line-height: 1.2; font-weight: 400; letter-spacing: 0.16em; }
-      header p { margin: 4px 0 0; color: var(--dim); font-size: 12px; }
-      #stage { position: relative; line-height: 0; width: fit-content; }
-      /* 队列表：一行一句话。空的时候整块收起，不占位置。 */
-      #queue {
-        width: 100%;
-        max-width: 960px;
-        display: flex;
-        gap: 8px;
-        align-items: baseline;
-        padding: 8px 10px;
-        background: var(--panel);
-        border: 1px solid var(--line);
-        font-size: 12px;
-        line-height: 1.5;
-      }
-      #queue[hidden] { display: none; }
-      #queue .label {
-        font-family: var(--font-pixel);
-        color: var(--amber);
-        white-space: nowrap;
-      }
-      #queue-list {
-        margin: 0;
-        padding: 0;
-        list-style: none;
-        display: flex;
-        flex-wrap: wrap;
-        gap: 4px 14px;
-        color: var(--dim);
-      }
-      /* 维护条：造物、神迹、存档、时辰。只有 ?debug=1 才出现。 */
-      #maintenance { width: 720px; max-width: 100%; display: grid; gap: 8px; }
-      #maintenance[hidden] { display: none; }
-      #app {
-        position: relative;
-        line-height: 0;
-        border: 1px solid var(--line);
-        /* §1.7 硬投影：原 0 18px 40px 是大半径高斯模糊，是整张图里唯一不像素的地方——
-           像素语言里没有「柔和渐隐」，投影必须是硬边块，不留模糊过渡。
-           两层阶梯（4px 深 + 8px 浅）模拟「离地一点」的厚度，两层都还是实心块。
-           颜色一律从 --base（UI 9 色之 U7）派生，不写新的 rgb 字面量：
-           audit-palette 会把 CSS 字面量逐个计入 UI 层色数，写死 rgba() 等于隐式加色。 */
-        box-shadow:
-          4px 4px 0 0 color-mix(in srgb, var(--base) 55%, transparent),
-          8px 8px 0 0 color-mix(in srgb, var(--base) 22%, transparent);
-      }
-      #app canvas { display: block; image-rendering: pixelated; }
-      /* 小地图：叠在舞台右上角，不挡世界主体。点它跳转镜头。 */
-      #minimap {
-        position: absolute;
-        top: 8px;
-        right: 8px;
-        z-index: 5;
-        line-height: 0;
-        border: 1px solid var(--line);
-        background: var(--base);
-        cursor: crosshair;
-        /* 与 #app 同一套硬投影语言，不引入模糊。 */
-        box-shadow:
-          2px 2px 0 0 color-mix(in srgb, var(--base) 55%, transparent);
-      }
-      #minimap canvas { display: block; image-rendering: pixelated; }
-      /* 世界状态：造物区上方一行，说清镇内郊野与缺口。
-         用纸面底色 + 琥珀左边线，让它读成"一块状态"，而不是一行灰字。 */
-      .world-state {
-        color: var(--ink);
-        font-size: 12px;
-        line-height: 1.7;
-        padding: 6px 10px;
-        margin: 2px 0 4px;
-        background: color-mix(in srgb, var(--base) 60%, transparent);
-        border-left: 2px solid var(--amber);
-        letter-spacing: 0.02em;
-      }
-      /* 动态中文 DOM overlay（D5-A）：按 canvas 实际位置换算，不遮输入/纸面。 */
-      #world-overlay {
-        position: absolute;
-        z-index: 6;
-        overflow: hidden;
-        pointer-events: none;
-      }
-      .setting-region-label {
-        position: absolute;
-        color: var(--ink);
-        opacity: 0.7;
-        font: 12px/1 var(--font-pixel);
-        text-shadow: 1px 1px 0 var(--base);
-        white-space: nowrap;
-        /* 锚点是区域上沿中点：文字从中心向外展开，标签才压在区域正中。 */
-        transform: translateX(-50%);
-      }
-      .overlay-name {
-        position: absolute;
-        transform: translate(-50%, -100%);
-        font: 12px/1.2 var(--font-pixel);
-        color: var(--ink);
-        text-shadow: 0 1px 0 var(--base);
-        white-space: nowrap;
-      }
-      .overlay-bubble {
-        position: absolute;
-        transform: translate(-50%, -100%);
-        z-index: 7;
-        padding: 2px 4px;
-        font: 12px/1.3 var(--font-pixel);
-        color: var(--paper-ink);
-        background: var(--ink);
-        white-space: nowrap;
-        /* §1.7：加 1px 硬描边，让它从「HTML 盒子」读成「像素气泡」。
-           描边用 --line（UI 9 色之一），与纸面/面板的边线同一套语言。 */
-        border: 1px solid var(--line);
-      }
-      /* 像素尾巴：用 ::after + border 画实心小三角，朝下指着角色。
-         全部用 CSS 变量（--ink / --line），不引入任何新的色值字面量。
-         border 宽度必须是偶数，转角才不会出半像素。 */
-      .overlay-bubble::after {
-        content: "";
-        position: absolute;
-        left: 50%;
-        bottom: -5px;
-        margin-left: -3px;
-        width: 0;
-        height: 0;
-        border-left: 3px solid transparent;
-        border-right: 3px solid transparent;
-        border-top: 4px solid var(--line);
-      }
-      .overlay-bubble::before {
-        content: "";
-        position: absolute;
-        left: 50%;
-        bottom: -3px;
-        margin-left: -2px;
-        width: 0;
-        height: 0;
-        border-left: 2px solid transparent;
-        border-right: 2px solid transparent;
-        border-top: 3px solid var(--ink);
-      }
-      /* 露话（SPEC_V2 §4.6 的清洗即还原）：洗干净才看得见的那句话。
-         与气泡分开两套样子，因为它们是两回事——气泡是「她此刻在说什么」，
-         露话是「这东西底下一直压着什么」。气泡会走，露话不走。
-         中文只能走 DOM：`no-cjk-canvas.test.ts` 禁 canvas 里的 .text()。 */
-      /* 造物主摆放遮罩的拒因浮层：中文只走 DOM（D5-A），颜色全用既有变量，
-         不进 canvas、不进色板预算。 */
-      .placement-label {
-        position: absolute;
-        transform: translate(-50%, -100%);
-        z-index: 7;
-        padding: 2px 4px;
-        font: 11px/1.3 var(--font-pixel);
-        color: var(--paper-ink);
-        background: color-mix(in srgb, var(--ink) 82%, transparent);
-        border: 1px solid var(--line);
-        white-space: nowrap;
-        pointer-events: none;
-      }
-      .overlay-reveal {
-        position: absolute;
-        transform: translate(-50%, -100%);
-        z-index: 6;
-        padding: 2px 5px;
-        font: 11px/1.35 var(--font-pixel);
-        color: var(--paper-ink);
-        /* 不用实底：露话该读成「从地皮下浮上来」，不是又一块面板。
-           半透明纸色把字托住，背后的剪影与泥点照样透得出来。 */
-        background: color-mix(in srgb, var(--ink) 82%, transparent);
-        border-bottom: 1px solid var(--line-faint);
-        white-space: nowrap;
-        pointer-events: none;
-      }
-      /* 神谕栏：产品页的主输入。默认只有一条输入框，其余派活按钮收进
-         ?debug=1 那一层——产品界面上不该有一排写死的派活类型。 */
-      .oracle {
-        width: 720px;
-        max-width: 100%;
-        display: grid;
-        gap: 8px;
-        padding: 10px 12px;
-        background: var(--panel);
-        border: 1px solid var(--line);
-      }
-      .row { display: flex; gap: 8px; flex-wrap: wrap; }
-      input {
-        flex: 1;
-        min-width: 0;
-        padding: 7px 9px;
-        background: var(--panel);
-        border: 1px solid var(--line);
-        color: var(--ink);
-        font: 12px/1.4 var(--font-pixel);
-      }
-      input:focus { outline: 1px solid var(--amber); border-color: var(--amber); }
-      button {
-        padding: 7px 11px;
-        background: var(--panel);
-        border: 1px solid var(--line);
-        color: var(--ink);
-        font: 12px/1.4 var(--font-pixel);
-        white-space: nowrap;
-        cursor: pointer;
-      }
-      /* 次要按钮只用中性：底色 = 面板，边框 = 分隔线。强调色不参加悬停——
-         全界面的琥珀只留给主按钮、焦点框、选中态与成功回执。 */
-      button:hover { border-color: var(--ink); }
-      button:focus-visible { outline: 1px solid var(--amber); outline-offset: 1px; }
-      /* 主按钮是强调色唯一的填充落点：琥珀底 + 纸上墨字（实测 7.21:1）。 */
-      button.primary {
-        background: var(--amber);
-        border-color: var(--amber);
-        color: var(--paper-ink);
-      }
-      button.primary:hover {
-        border-color: var(--ink);
-        color: var(--paper-ink);
-      }
-      button.primary:focus-visible { outline-color: var(--ink); }
-      button.secondary {
-        background: var(--panel);
-        border-color: var(--line);
-        color: var(--ink);
-      }
-      button.secondary:hover { border-color: var(--ink); color: var(--ink); }
-      /* 三条回复栏都可能收到「一行一条」的长说明（存档越界/放不下的坐标清单），
-         而 textContent 不折行：HTML 把 \n 折成一个空格。没有这句，指名了个寂寞。 */
-      #status {
-        padding: 8px 12px;
-        width: 720px;
-        max-width: 100%;
-        background: var(--panel);
-        border: 1px solid var(--line);
-        color: var(--ink);
-        font-size: 12px;
-        white-space: pre-wrap;
-      }
-      /* 老档日界提示：一次、可见、必须点了才动。关掉后本次/重启都不再弹，
-         但维护条里始终留「再次检查」入口。 */
-      #clock-align {
-        width: 720px;
-        max-width: 100%;
-        display: flex;
-        flex-wrap: wrap;
-        gap: 8px;
-        align-items: baseline;
-        padding: 8px 12px;
-        background: var(--panel);
-        border: 1px solid var(--amber);
-        color: var(--ink);
-        font-size: 12px;
-        line-height: 1.5;
-      }
-      #clock-align[hidden] { display: none; }
-      #clock-align-text { flex: 1 1 420px; white-space: pre-wrap; }
-      /* 单位状态菜单：fixed 定位，锚点由场景按视野原点公式算好再推过来。
-         只读浮层，不盖住输入框；同一时间只有一个。 */
-      #unit-status {
-        position: fixed;
-        z-index: 40;
-        width: 260px;
-        max-width: calc(100vw - 24px);
-        transform: translate(-50%, calc(-100% - 10px));
-        background: var(--panel);
-        border: 1px solid var(--line);
-        padding: 8px 10px;
-        color: var(--ink);
-        font-size: 12px;
-        line-height: 1.5;
-        pointer-events: auto;
-      }
-      #unit-status[hidden] { display: none; }
-      #unit-status .unit-status-head {
-        display: flex;
-        gap: 8px;
-        align-items: baseline;
-        border-bottom: 1px solid var(--line-faint);
-        padding-bottom: 4px;
-        margin-bottom: 4px;
-      }
-      #unit-status-title { font-family: var(--font-pixel); color: var(--amber); }
-      #unit-status-subtitle { color: var(--dim); font-size: 11px; flex: 1 1 auto; }
-      .unit-status-row { display: flex; gap: 8px; align-items: baseline; }
-      .unit-status-key { color: var(--dim); white-space: nowrap; }
-      .unit-status-value { flex: 1 1 auto; }
-      .unit-status-today {
-        margin-top: 6px;
-        padding-top: 4px;
-        border-top: 1px solid var(--line-faint);
-        color: var(--dim);
-      }
-      .unit-status-today > summary { cursor: pointer; color: var(--amber); }
-      .unit-status-today-item { margin-top: 3px; padding-left: 8px; }
-      .unit-status-today-item > summary { cursor: pointer; }
-      .unit-status-today-detail { padding-left: 8px; color: var(--dim); font-size: 11px; }
-      #unit-status .unit-status-placeholder {
-        margin-top: 6px;
-        padding-top: 4px;
-        border-top: 1px solid var(--line-faint);
-        color: var(--dim);
-        cursor: not-allowed;
-      }
-      /* 键盘用户：跳转链接，平时不可见。 */
-      .skip-link {
-        position: absolute;
-        left: -9999px;
-        top: 0;
-        padding: 6px 10px;
-        background: var(--panel);
-        border: 1px solid var(--amber);
-        color: var(--ink);
-      }
-      .skip-link:focus { left: 8px; top: 8px; z-index: 100; }
-      #reply {
-        min-height: 1.6em;
-        color: var(--dim);
-        font-size: 12px;
-      }
-      /* 成功与失败在同一个位置互斥出现：成功用强调琥珀，失败用陶土。
-         没有独立的绿色位（UI 预算 9 色已满），成功事件与「进度/亮灯」共用琥珀。 */
-      #reply.good { color: var(--amber); }
-      #reply.bad { color: var(--warn); }
-      /* 神谕祭坛三态图：与回执文字同一行，图坏了不影响那句话。 */
-      #reply .art-altar-state {
-        display: inline-block;
-        width: 18px;
-        height: 18px;
-        margin-left: 6px;
-        vertical-align: -5px;
-        object-fit: contain;
-        image-rendering: pixelated;
-      }
-      #save-io-reply {
-        min-height: 1.2em;
-        color: var(--dim);
-        font-size: 12px;
-        white-space: pre-wrap;
-      }
-      #save-io-reply.bad { color: var(--warn); }
-      #paper {
-        width: 720px;
-        max-width: 100%;
-        padding: 14px 18px 16px;
-        background: var(--ink);
-        color: var(--paper-ink);
-        font-family: "Noto Serif SC", Songti SC, serif;
-      }
-      #paper .masthead {
-        display: flex;
-        align-items: baseline;
-        justify-content: space-between;
-        padding-bottom: 6px;
-        border-bottom: 1px solid rgba(36, 33, 27, 0.25);
-      }
-      #paper .name {
-        font-family: var(--font-pixel);
-        font-size: 12px;
-        font-weight: 400;
-        letter-spacing: 0.24em;
-      }
-      #paper .clock { font-size: 11px; color: rgba(36, 33, 27, 0.65); }
-      #paper h2 {
-        margin: 10px 0 6px;
-        font-size: 17px;
-        font-weight: 600;
-      }
-      #paper ul {
-        margin: 0;
-        padding-left: 1.1em;
-        font-size: 13px;
-        line-height: 1.85;
-      }
-      #paper li::marker { color: rgba(36, 33, 27, 0.45); }
-      /* 急件：琥珀色边框，比石板更抢眼——它在等你。 */
-      #decree {
-        width: 720px;
-        max-width: 100%;
-        padding: 12px 18px 14px;
-        background: var(--ink);
-        color: var(--paper-ink);
-        font-family: "Noto Serif SC", Songti SC, serif;
-        border-top: 3px solid var(--amber);
-        box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--amber) 45%, transparent);
-      }
-      #decree[hidden] { display: none; }
-      #decree .masthead {
-        display: flex;
-        align-items: baseline;
-        justify-content: space-between;
-        padding-bottom: 5px;
-        border-bottom: 1px solid rgba(36, 33, 27, 0.25);
-      }
-      #decree .name {
-        font-family: var(--font-pixel);
-        font-size: 12px;
-        font-weight: 400;
-        letter-spacing: 0.24em;
-      }
-      #decree .date { font-size: 11px; color: rgba(36, 33, 27, 0.65); }
-      #decree .decree-note {
-        margin: 8px 0 6px;
-        font-size: 11px;
-        color: rgba(36, 33, 27, 0.6);
-      }
-      #decree blockquote {
-        margin: 0 0 8px;
-        padding: 8px 10px;
-        border-left: 3px solid var(--amber);
-        background: rgba(227, 161, 60, 0.12);
-        font-size: 13px;
-        line-height: 1.7;
-        /* 完整原文，允许换行，不截断 */
-        white-space: pre-wrap;
-        overflow-wrap: anywhere;
-      }
-      #decree .decree-hint {
-        margin: 0;
-        font-size: 11px;
-        color: rgba(36, 33, 27, 0.6);
-      }
-      /* 石板：纸面深一档，读成"刻着的"而不是"印着的"。 */
-      #slab {
-        width: 720px;
-        max-width: 100%;
-        padding: 12px 18px 14px;
-        background: var(--ink);
-        color: var(--paper-ink);
-        font-family: "Noto Serif SC", Songti SC, serif;
-        border-top: 3px solid var(--amber);
-      }
-      #slab .masthead {
-        display: flex;
-        align-items: baseline;
-        justify-content: space-between;
-        padding-bottom: 5px;
-        border-bottom: 1px solid rgba(36, 33, 27, 0.25);
-      }
-      #slab .name {
-        font-family: var(--font-pixel);
-        font-size: 12px;
-        font-weight: 400;
-        letter-spacing: 0.24em;
-      }
-      #slab .date { font-size: 11px; color: rgba(36, 33, 27, 0.65); }
-      #slab .slab-note {
-        margin: 8px 0 4px;
-        font-size: 11px;
-        color: rgba(36, 33, 27, 0.6);
-      }
-      #slab ol {
-        margin: 0;
-        padding-left: 1.4em;
-        font-size: 12px;
-        line-height: 1.75;
-      }
-      #slab li::marker { color: rgba(227, 161, 60, 0.9); }
-      #slab .receipt { color: rgba(36, 33, 27, 0.62); }
-      #slab .empty { list-style: none; margin-left: -1.4em; color: rgba(36, 33, 27, 0.55); }
-      footer { color: rgba(142, 150, 140, 0.8); font-size: 12px; text-align: center; max-width: 480px; }
-      /* 调试面板：只读浮层，不遮挡世界主舞台，390px 也不横向溢出。 */
-      #debug-toggle { position: fixed; top: 10px; right: 10px; z-index: 50; }
-      #debug-panel {
-        position: fixed;
-        top: 52px;
-        right: 10px;
-        z-index: 50;
-        box-sizing: border-box;
-        width: 360px;
-        max-width: calc(100vw - 20px);
-        max-height: 72vh;
-        overflow: auto;
-        padding: 10px;
-        background: var(--panel);
-        border: 1px solid var(--line);
-        /* §1.7 同上：30px 模糊 → 硬投影两层阶梯，颜色同样从 --base 派生。 */
-        box-shadow:
-          3px 3px 0 0 color-mix(in srgb, var(--base) 55%, transparent),
-          6px 6px 0 0 color-mix(in srgb, var(--base) 22%, transparent);
-        font-size: 11px;
-        line-height: 1.5;
-        overflow-wrap: anywhere;
-      }
-      #debug-panel[hidden] { display: none; }
-      /* 镇志抽屉：与调试面板同一套硬投影语言，只是换到屏幕左侧。
-         颜色一律走 CSS 变量——audit-palette 把 index.html 里的字面量逐个
-         计入 UI 层色数，写死一个新色就等于隐性加色。 */
-      #chronicle {
-        position: fixed;
-        top: 52px;
-        left: 10px;
-        z-index: 50;
-        box-sizing: border-box;
-        width: 340px;
-        max-width: calc(100vw - 20px);
-        max-height: 72vh;
-        overflow: auto;
-        padding: 10px;
-        background: var(--panel);
-        border: 1px solid var(--line);
-        box-shadow:
-          3px 3px 0 0 color-mix(in srgb, var(--base) 55%, transparent),
-          6px 6px 0 0 color-mix(in srgb, var(--base) 22%, transparent);
-        font-size: 12px;
-        line-height: 1.6;
-        overflow-wrap: anywhere;
-      }
-      #chronicle[hidden] { display: none; }
-      #chronicle .chronicle-head {
-        display: flex;
-        gap: 6px;
-        align-items: center;
-        justify-content: space-between;
-        flex-wrap: wrap;
-        padding-bottom: 6px;
-        border-bottom: 1px solid var(--line-faint);
-      }
-      #chronicle .chronicle-head strong {
-        color: var(--amber);
-        font-family: var(--font-pixel);
-        font-weight: 400;
-        letter-spacing: 0.1em;
-      }
-      #chronicle .chronicle-actions { display: flex; gap: 4px; }
-      #chronicle .chronicle-actions button { font-size: 11px; padding: 3px 6px; }
-      #chronicle .chronicle-actions button[hidden] { display: none; }
-      .chronicle-pane[hidden] { display: none; }
-      /* 一行一条记忆：第几天 · 种类 在上，标题在中，摘要在下。
-         三个 span 竖着排，因为一条记忆真正让人想点的是那句话，不是它的编号。 */
-      #chronicle .chronicle-row {
-        display: grid;
-        gap: 1px;
-        width: 100%;
-        margin-top: 6px;
-        padding: 6px 8px;
-        text-align: left;
-        white-space: normal;
-      }
-      #chronicle .chronicle-row:hover { background: var(--base); }
-      #chronicle .chronicle-row-meta { color: var(--dim); font-size: 10px; }
-      #chronicle .chronicle-row-title { color: var(--ink); font-size: 12px; }
-      #chronicle .chronicle-row-summary { color: var(--dim); font-size: 11px; }
-      #chronicle .chronicle-empty { color: var(--dim); margin: 10px 2px; }
-      #chronicle-reader-title {
-        margin: 10px 0 2px;
-        color: var(--ink);
-        font-family: var(--font-pixel);
-        font-size: 13px;
-        font-weight: 400;
-      }
-      #chronicle-reader-subtitle { margin: 0 0 8px; color: var(--dim); font-size: 11px; }
-      #chronicle-reader-body { color: var(--ink); font-size: 12px; }
-      #chronicle-reader-body .chronicle-heading {
-        margin: 12px 0 4px;
-        color: var(--amber);
-        font-family: var(--font-pixel);
-        font-size: 12px;
-        font-weight: 400;
-      }
-      #chronicle-reader-body .chronicle-paragraph { margin: 6px 0; }
-      #chronicle-reader-body .chronicle-item { margin: 2px 0; }
-      #chronicle-reader-body .chronicle-quote {
-        margin: 6px 0;
-        padding-left: 8px;
-        border-left: 2px solid var(--amber);
-        color: var(--dim);
-      }
-      /* frontmatter 是机器的字段，不是人写的话——压暗一档，别跟正文抢。 */
-      #chronicle-reader-body .chronicle-field {
-        display: flex;
-        gap: 6px;
-        justify-content: space-between;
-        font-size: 10px;
-        color: var(--dim);
-      }
-      #chronicle-reader-body .chronicle-field-key { color: var(--dim); }
-      /* 日历抽屉：与镇志同一套硬投影语言，同样落在左侧。
-         两个抽屉互斥（日历拉开时镇志收起），所以同一块位置不会叠两层字。
-         颜色一律走 CSS 变量——palette 审计把这份 <style> 也算进 UI 预算。 */
-      #daycard {
-        position: fixed;
-        top: 52px;
-        left: 10px;
-        z-index: 50;
-        box-sizing: border-box;
-        width: 360px;
-        max-width: calc(100vw - 20px);
-        max-height: 72vh;
-        overflow: auto;
-        padding: 10px;
-        background: var(--panel);
-        border: 1px solid var(--line);
-        box-shadow:
-          3px 3px 0 0 color-mix(in srgb, var(--base) 55%, transparent),
-          6px 6px 0 0 color-mix(in srgb, var(--base) 22%, transparent);
-        font-size: 12px;
-        line-height: 1.6;
-        overflow-wrap: anywhere;
-      }
-      #daycard[hidden] { display: none; }
-      #daycard .daycard-head {
-        display: flex;
-        gap: 6px;
-        align-items: center;
-        justify-content: space-between;
-        flex-wrap: wrap;
-        padding-bottom: 6px;
-        border-bottom: 1px solid var(--line);
-      }
-      #daycard .daycard-head strong {
-        color: var(--amber);
-        font-family: var(--font-pixel);
-        font-weight: 400;
-        letter-spacing: 0.1em;
-      }
-      #daycard .daycard-actions { display: flex; gap: 4px; flex-wrap: wrap; }
-      #daycard .daycard-actions button { font-size: 11px; padding: 3px 6px; }
-      #daycard .daycard-actions button[aria-pressed='true'] {
-        border-color: var(--amber);
-        color: var(--amber);
-      }
-      #daycard .daycard-note {
-        margin: 8px 0 4px;
-        color: var(--dim);
-        font-size: 10px;
-      }
-      #daycard .daycard-note.bad { color: var(--warn); }
-      /* 时光轨迹状态摘要：纯读展示，与只读证明同一行区域。 */
-      #daycard .daycard-note-rewind {
-        margin-top: 3px;
-        color: var(--amber);
-        font-size: 10px;
-      }
-      /* 行内回溯两段式按钮：确认前不写世界。 */
-      #daycard .daycard-rewind-open,
-      #daycard .daycard-rewind-confirm,
-      #daycard .daycard-rewind-cancel {
-        font-size: 10px;
-        padding: 2px 6px;
-        margin-top: 3px;
-        margin-right: 4px;
-        border: 1px solid var(--line);
-        background: transparent;
-        color: var(--dim);
-        cursor: pointer;
-      }
-      #daycard .daycard-rewind-confirm {
-        border-color: var(--amber);
-        color: var(--amber);
-      }
-      #daycard .daycard-rewind-open:hover,
-      #daycard .daycard-rewind-cancel:hover { color: var(--ink); }
-      #daycard .daycard-week {
-        margin: 10px 0 4px;
-        padding-left: 6px;
-        border-left: 2px solid var(--amber);
-        color: var(--ink);
-        font-family: var(--font-pixel);
-        font-size: 11px;
-      }
-      #daycard .daycard-week-bad { color: var(--warn); border-left-color: var(--warn); }
-      #daycard .daycard-row {
-        display: grid;
-        gap: 1px;
-        margin-top: 4px;
-        padding: 5px 7px;
-        border-bottom: 1px dotted var(--line);
-      }
-      #daycard .daycard-row-tense { border-left: 2px solid var(--amber); }
-      #daycard .daycard-row-line { color: var(--ink); font-size: 12px; }
-      #daycard .daycard-row-what { color: var(--dim); font-size: 11px; }
-      #daycard .daycard-row-bytes { color: var(--dim); font-size: 9px; text-align: right; }
-      /* 11-11 参考图装饰：周视图挂构图贴片，每日行挂表情。
-         挂在文字节点内部，不给 grid 多添一列；不引入新颜色。 */
-      #daycard .daycard-row-line .art-emote {
-        display: inline-block;
-        width: 14px;
-        height: 14px;
-        margin-left: 4px;
-        vertical-align: -3px;
-        object-fit: contain;
-        image-rendering: pixelated;
-      }
-      #daycard .daycard-week .art-plate {
-        display: inline-block;
-        width: 28px;
-        height: 20px;
-        margin-left: 6px;
-        vertical-align: -5px;
-        object-fit: cover;
-        image-rendering: pixelated;
-      }
-      .dbg-head {
-        display: flex;
-        gap: 6px;
-        align-items: center;
-        flex-wrap: wrap;
-        justify-content: space-between;
-        padding-bottom: 6px;
-        border-bottom: 1px solid var(--line-faint);
-      }
-      .dbg-head select, .dbg-head button { font-size: 11px; padding: 3px 6px; }
-      #debug-pause { flex: 0 0 auto; width: auto; }
-      .dbg-head label { display: inline-flex; gap: 4px; align-items: center; color: var(--dim); }
-      #debug-stats { color: var(--dim); margin: 6px 0; }
-      .dbg-section h3 { margin: 8px 0 4px; font-size: 11px; color: var(--amber); }
-      .dbg-row {
-        display: flex;
-        gap: 6px;
-        justify-content: space-between;
-        padding: 1px 0;
-        border-bottom: 1px dotted var(--line-faint);
-      }
-      .dbg-key { color: var(--dim); flex: 0 1 auto; max-width: 46%; }
-      .dbg-val { text-align: right; min-width: 0; overflow-wrap: anywhere; }
-      .dbg-inject { margin-top: 10px; color: var(--dim); }
-      .dbg-inject button { display: block; margin-top: 4px; font-size: 11px; }
-      /* 取景的三个按钮：自由 / 跟随 / 导播。放在顶栏，与镇志同一个位置语言。
-         颜色只走 CSS 变量——audit-palette 把这里的字面量逐个计入 UI 层色数。 */
-      #camera-bar { display: flex; gap: 2px; }
-      #camera-bar button {
-        font-size: 11px;
-        padding: 3px 7px;
-        border: 1px solid var(--line);
-        background: transparent;
-        color: var(--dim);
-      }
-      #camera-bar button[aria-pressed='true'] {
-        border-color: var(--amber);
-        color: var(--amber);
-      }
-      #camera-bar button:disabled { opacity: 0.45; }
-
-      /* 村民面板：点一个人，她说她记得的事。
-         与镇志同一套硬投影语言，但落在**右侧**——镇志已经占了左边，
-         而右侧那个调试面板只在 ?debug=1 时才展开。 */
-      #villager-panel {
-        position: fixed;
-        top: 52px;
-        right: 10px;
-        z-index: 50;
-        box-sizing: border-box;
-        width: 300px;
-        max-width: calc(100vw - 20px);
-        max-height: 72vh;
-        overflow: auto;
-        padding: 10px;
-        background: var(--panel);
-        border: 1px solid var(--line);
-        box-shadow:
-          3px 3px 0 0 color-mix(in srgb, var(--base) 55%, transparent),
-          6px 6px 0 0 color-mix(in srgb, var(--base) 22%, transparent);
-        font-size: 12px;
-        line-height: 1.6;
-        overflow-wrap: anywhere;
-      }
-      #villager-panel[hidden] { display: none; }
-      #villager-panel .villager-head {
-        display: flex;
-        gap: 6px;
-        align-items: center;
-        justify-content: space-between;
-        padding-bottom: 6px;
-        border-bottom: 1px solid var(--line-faint);
-      }
-      #villager-panel .villager-head strong {
-        color: var(--amber);
-        font-family: var(--font-pixel);
-        font-weight: 400;
-        letter-spacing: 0.1em;
-      }
-      #villager-panel .villager-head button { font-size: 11px; padding: 3px 6px; }
-      /* 11-11 参考图装饰：固定尺寸 + 像素化，不引入新颜色，不改 flex 主轴。 */
-      #villager-panel .villager-head .art-badge {
-        flex: 0 0 24px;
-        width: 24px;
-        height: 24px;
-        margin-right: 4px;
-        object-fit: contain;
-        image-rendering: pixelated;
-      }
-      #villager-panel-body .art-emote {
-        display: inline-block;
-        width: 14px;
-        height: 14px;
-        margin-left: 4px;
-        vertical-align: -2px;
-        object-fit: contain;
-        image-rendering: pixelated;
-      }
-      #villager-panel-body blockquote {
-        margin: 8px 0;
-        padding-left: 8px;
-        border-left: 2px solid var(--line-faint);
-        color: var(--ink);
-      }
-      #villager-panel-body .villager-when {
-        display: block;
-        margin-top: 2px;
-        color: var(--dim);
-        font-size: 10px;
-      }
-      #villager-panel-body .villager-empty { color: var(--dim); margin: 10px 2px; }
-      /* 玩家对这个人发起的动作。独立容器：既不算进 body.children，
-         也不进 #unit-status 的 nodeCount 固定开销。 */
-      #villager-panel-actions {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 6px;
-        margin-top: 8px;
-        padding-top: 8px;
-        border-top: 1px solid var(--line-faint);
-      }
-      #villager-panel-actions .villager-action {
-        display: inline-flex;
-        align-items: center;
-        gap: 4px;
-      }
-      #villager-panel-actions .art-action-icon {
-        width: 14px;
-        height: 14px;
-        object-fit: contain;
-        image-rendering: pixelated;
-      }
-
-      /* 碑：点镇心旁边那块石头，看镇上认下了哪些事。
-         与村民面板同一套硬投影语言，但落在**左下**——村民面板占了右侧，
-         镇志占了左边那条抽屉，而碑是「看世界共识」，该压在最不抢注意力的角上。
-         颜色一律复用上面的变量：palette 审计把这份 <style> 也算进 UI 预算。 */
-      #stele-panel {
-        position: fixed;
-        left: 10px;
-        bottom: 10px;
-        z-index: 50;
-        box-sizing: border-box;
-        width: 320px;
-        max-width: calc(100vw - 20px);
-        max-height: 60vh;
-        overflow: auto;
-        padding: 10px;
-        background: var(--panel);
-        border: 1px solid var(--line);
-        box-shadow:
-          3px 3px 0 0 color-mix(in srgb, var(--base) 55%, transparent),
-          6px 6px 0 0 color-mix(in srgb, var(--base) 22%, transparent);
-        font-size: 12px;
-        line-height: 1.6;
-        overflow-wrap: anywhere;
-      }
-      #stele-panel[hidden] { display: none; }
-      #stele-panel .stele-head {
-        display: flex;
-        gap: 6px;
-        align-items: center;
-        justify-content: space-between;
-        padding-bottom: 6px;
-        border-bottom: 1px solid var(--line-faint);
-      }
-      #stele-panel .stele-head strong {
-        color: var(--amber);
-        font-family: var(--font-pixel);
-        font-weight: 400;
-        letter-spacing: 0.1em;
-      }
-      #stele-panel .stele-head button { font-size: 11px; padding: 3px 6px; }
-      #stele-panel-body blockquote {
-        margin: 8px 0;
-        padding-left: 8px;
-        border-left: 2px solid var(--line-faint);
-        color: var(--ink);
-      }
-      #stele-panel-body blockquote p { margin: 0; }
-      #stele-panel-body .stele-when {
-        display: block;
-        margin-top: 2px;
-        color: var(--dim);
-        font-size: 10px;
-      }
-      #stele-panel-body .stele-empty { color: var(--dim); margin: 10px 2px; }
-      /* 截断必须说出来：少掉的每一条都得有个数，静默截断是这里唯一的错法。 */
-      #stele-panel-body .stele-more {
-        margin: 10px 2px 2px;
-        color: var(--dim);
-        font-size: 10px;
-      }
-
-      /* 楼：点一栋铺子，看它叫什么、接过什么活、墙上留着什么。
-         落在**右下**——碑占了左下、村民面板占了右上，四个角各管一件事，
-         谁也不压谁。颜色一律复用上面的变量：palette 审计把这份 <style>
-         也算进 UI 预算，这里一个新色都不加。 */
-      #building-panel {
-        position: fixed;
-        right: 10px;
-        bottom: 10px;
-        z-index: 50;
-        box-sizing: border-box;
-        width: 300px;
-        max-width: calc(100vw - 20px);
-        max-height: 60vh;
-        overflow: auto;
-        padding: 10px;
-        background: var(--panel);
-        border: 1px solid var(--line);
-        box-shadow:
-          3px 3px 0 0 color-mix(in srgb, var(--base) 55%, transparent),
-          6px 6px 0 0 color-mix(in srgb, var(--base) 22%, transparent);
-        font-size: 12px;
-        line-height: 1.6;
-        overflow-wrap: anywhere;
-      }
-      #building-panel[hidden] { display: none; }
-      #building-panel .building-head {
-        display: flex;
-        gap: 6px;
-        align-items: center;
-        justify-content: space-between;
-        padding-bottom: 6px;
-        border-bottom: 1px solid var(--line-faint);
-      }
-      #building-panel .building-head strong {
-        color: var(--amber);
-        font-family: var(--font-pixel);
-        font-weight: 400;
-        letter-spacing: 0.1em;
-      }
-      #building-panel .building-head button { font-size: 11px; padding: 3px 6px; }
-      #building-panel-body p { margin: 6px 0; }
-      #building-panel-body .building-task { color: var(--ink); }
-      #building-panel-body .building-state,
-      #building-panel-body .building-trace,
-      #building-panel-body .building-history { color: var(--dim); font-size: 11px; }
-      /* 落地脚注里会原样抄账本的违规文案，可能很长。逐字断行，别把面板撑破。 */
-      #building-panel-body .building-landing {
-        color: var(--dim); font-size: 11px;
-        overflow-wrap: anywhere; white-space: normal;
-      }
-      #building-panel-body .building-state .art-state-icon {
-        display: inline-block;
-        width: 20px;
-        height: 20px;
-        margin-right: 4px;
-        vertical-align: -6px;
-        object-fit: contain;
-        image-rendering: pixelated;
-      }
-      #building-panel-body .building-trace-list {
-        margin: 0 0 6px;
-        padding-left: 16px;
-        color: var(--dim);
-        font-size: 11px;
-      }
-
-      /* 像素字只用于标题、短标签与交互控件；新闻纸正文仍用可读宋体。 */
-      h1, header p, .overlay-name, .overlay-bubble, input, button,
-      #status, #reply, #save-io-reply, #paper .masthead .name, footer,
-      #topbar .brand, #hud-net, #queue .label {
-        font-family: var(--font-pixel);
-        -webkit-font-smoothing: none;
-        font-smooth: never;
-        text-rendering: geometricPrecision;
-      }
-      /* 11-11 桌面 UI 设计稿的视觉语言：玻璃拟态 + 胶囊命令栏 + 状态点。
-         只改视觉属性——用 border-color 而不是 border 简写，border-width /
-         padding / width / position 一律不动：画布包围盒与面板 rect 都不变，
-         浏览器闸门的坐标与截图断言才不会被顶掉。颜色全部由现有 9 个变量
-         派生，不引入新色值（audit-palette 的 UI 预算）。 */
-      #queue, #status, #entry-hint, .oracle,
-      #daycard, #chronicle, #villager-panel, #building-panel,
-      #unit-status, #stele-panel, #debug-panel {
-        background: color-mix(in srgb, var(--panel) 86%, transparent);
-        border-color: color-mix(in srgb, var(--line) 62%, transparent);
-        border-radius: 12px;
-        backdrop-filter: blur(10px) saturate(120%);
-        box-shadow:
-          0 8px 28px color-mix(in srgb, var(--base) 55%, transparent),
-          inset 0 1px 0 color-mix(in srgb, var(--ink) 10%, transparent);
-      }
-      #topbar {
-        background: color-mix(in srgb, var(--panel) 72%, transparent);
-        border-bottom-color: color-mix(in srgb, var(--line) 62%, transparent);
-        border-radius: 0 0 12px 12px;
-        backdrop-filter: blur(10px);
-        box-shadow: 0 6px 22px color-mix(in srgb, var(--base) 45%, transparent);
-      }
-      /* 状态点：伪元素不进 DOM 节点计数，check-interact 的 nodeCount 不受影响。 */
-      #hud-net { position: relative; padding-left: 16px; }
-      #hud-net::before {
-        content: '';
-        position: absolute;
-        left: 6px;
-        top: 50%;
-        transform: translateY(-50%);
-        width: 6px;
-        height: 6px;
-        border-radius: 50%;
-        background: var(--amber);
-        box-shadow: 0 0 6px color-mix(in srgb, var(--amber) 60%, transparent);
-      }
-      #hud-net.bad::before { background: var(--warn); }
-      /* 胶囊命令栏：输入框与按钮改胶囊，聚焦时一圈柔和内发光。 */
-      .oracle { border-radius: 999px; }
-      input, button { border-radius: 999px; }
-      input:focus {
-        box-shadow: 0 0 0 3px color-mix(in srgb, var(--amber) 22%, transparent);
-      }
-      button.primary {
-        box-shadow: 0 2px 12px color-mix(in srgb, var(--amber) 35%, transparent);
-      }
-      /* 回执的徽记点：设计稿里那枚 VERIFIED 印章的克制版，只用现有琥珀。 */
-      #reply.good::before {
-        content: '';
-        display: inline-block;
-        width: 7px;
-        height: 7px;
-        margin-right: 6px;
-        border-radius: 50%;
-        background: var(--amber);
-        vertical-align: 1px;
-      }
-      /* 纸卡（日报 / 急件）保留浅底，只加圆角与柔阴影，不改成玻璃。 */
-      #paper, #decree {
-        border-radius: 10px;
-        box-shadow: 0 10px 30px color-mix(in srgb, var(--base) 55%, transparent);
-      }
-
-      /* 左上角头像条（P1）：时钟天气牌 + 至多 7 人头像条。颜色只走变量；
-         头像就是名字首字，?art=0 时也不挂任何素材。 */
-      #village-hud {
-        position: absolute;
-        top: 8px;
-        left: 8px;
-        z-index: 5;
-        display: flex;
-        flex-direction: column;
-        gap: 4px;
-        pointer-events: none;
-      }
-      #village-hud > * { pointer-events: auto; }
-      #village-clock {
-        font-family: var(--font-pixel);
-        font-size: 11px;
-        color: var(--ink);
-        background: color-mix(in srgb, var(--panel) 86%, transparent);
-        border: 1px solid var(--line);
-        padding: 2px 6px;
-        white-space: nowrap;
-      }
-      #village-strip { display: flex; gap: 4px; }
-      .village-avatar {
-        position: relative;
-        width: 26px;
-        height: 26px;
-        padding: 0;
-        border: 1px solid var(--line);
-        background: color-mix(in srgb, var(--panel) 86%, transparent);
-        color: var(--ink);
-        font: 12px/1 var(--font-pixel);
-        cursor: pointer;
-      }
-      .village-avatar.away { opacity: 0.45; }
-      .village-avatar.selected,
-      .village-avatar.following { border-color: var(--amber); }
-      .village-avatar.following { color: var(--amber); }
-      .village-avatar-face { display: block; }
-      .village-avatar-badge {
-        position: absolute;
-        top: -7px;
-        right: -4px;
-        font-size: 9px;
-        line-height: 1;
-        padding: 1px 2px;
-        background: var(--panel);
-        border: 1px solid var(--line-faint);
-        color: var(--amber);
-        white-space: nowrap;
-      }
-      .village-avatar-badge[hidden] { display: none; }
-      #village-follow {
-        align-self: flex-start;
-        font-size: 10px;
-        padding: 2px 6px;
-      }
-      /* 镇志停靠（P1）：贴边后占一整列，手柄在面板与画布之间拖宽；
-         body 上挂的类让 #stage 整列让位，主视野不被遮。宽度变量挂在 body，
-         面板与让位列读同一个数，不会各说各话。 */
-      #chronicle.docked { top: 0; bottom: 0; max-height: none; }
-      #chronicle.dock-left { left: 0; width: var(--dock-w, 340px); border-radius: 0; }
-      #chronicle.dock-right { right: 0; left: auto; width: var(--dock-w, 340px); border-radius: 0; }
-      .dock-resizer {
-        position: absolute;
-        top: 0;
-        bottom: 0;
-        width: 6px;
-        cursor: col-resize;
-      }
-      #chronicle.dock-left .dock-resizer { right: -3px; }
-      #chronicle.dock-right .dock-resizer { left: -3px; }
-      body.dock-left #stage { margin-left: var(--dock-w, 340px); }
-      body.dock-right #stage { margin-right: var(--dock-w, 340px); }
-      /* 脚下快捷条（P1）：挂在 #world-overlay 里，跟着投影走；
-         overlay 本身不吃事件，按钮自己要吃回来。 */
-      #villager-quick-bar {
-        position: absolute;
-        z-index: 8;
-        display: flex;
-        gap: 4px;
-        padding: 4px;
-        background: color-mix(in srgb, var(--panel) 86%, transparent);
-        border: 1px solid var(--line);
-        transform: translate(-50%, 0);
-        pointer-events: auto;
-        white-space: nowrap;
-      }
-      #villager-quick-bar[hidden] { display: none; }
-      #villager-quick-bar .quick-action { font-size: 11px; padding: 2px 6px; }
-      /* 窄屏：顶栏折行，不让 Cmd+K 提示挤掉负载信息。 */
-      @media (max-width: 720px) {
-        #topbar { flex-wrap: wrap; gap: 6px 12px; }
-        #topbar .hintkey { flex: 1 0 100%; }
-        #queue { flex-direction: column; gap: 4px; }
-      }
-  /* 一线工作室视觉打磨：顶栏留白、磨砂 HUD 卡片与命运分叉沙盘编辑级排版（纯 CSS 变量） */
-  #topbar {
-    padding: 10px 14px 10px;
-    box-sizing: border-box;
-  }
-  #village-hud {
-    top: 10px;
-    left: 10px;
-    gap: 6px;
-  }
-  #village-clock {
-    padding: 4px 10px;
-    border-radius: 6px;
-    line-height: 1.35;
-    align-self: flex-start;
-    background: color-mix(in srgb, var(--panel) 92%, transparent);
-    backdrop-filter: blur(8px);
-    box-shadow: 0 4px 14px color-mix(in srgb, var(--base) 55%, transparent);
-  }
-  .village-avatar {
-    border-radius: 6px;
-    backdrop-filter: blur(6px);
-    box-shadow: 0 2px 8px color-mix(in srgb, var(--base) 45%, transparent);
-    transition: transform 120ms ease, border-color 120ms ease;
-  }
-  .village-avatar:hover {
-    transform: translateY(-1px);
-    border-color: var(--amber);
-  }
-  #world-overlay .villager-name,
-  #world-overlay .label-name {
-    padding: 1px 6px;
-    border-radius: 999px;
-    background: color-mix(in srgb, var(--panel) 84%, transparent);
-    backdrop-filter: blur(4px);
-    text-shadow: 0 1px 2px var(--base);
-  }
-  .daycard-worldline-bar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 6px;
-    margin-top: 8px;
-    padding-top: 8px;
-    border-top: 1px dashed var(--line-faint);
-  }
-  .daycard-branch-btn,
-  .daycard-fastforward-btn,
-  .daycard-diff-toggle-btn {
-    font-family: var(--font-pixel);
-    font-size: 11px;
-    padding: 4px 9px;
-    border-radius: 5px;
-    border: 1px solid var(--line);
-    background: color-mix(in srgb, var(--panel) 92%, transparent);
-    color: var(--ink);
-    cursor: pointer;
-    transition: border-color 120ms ease, background 120ms ease;
-  }
-  .daycard-branch-btn.is-active {
-    border-color: var(--amber);
-    color: var(--amber);
-    background: color-mix(in srgb, var(--amber) 14%, var(--panel));
-  }
-  .daycard-fastforward-btn {
-    border-color: var(--amber);
-    background: color-mix(in srgb, var(--amber) 20%, var(--panel));
-    color: var(--ink);
-  }
-  .daycard-branch-btn:hover:not(:disabled),
-  .daycard-fastforward-btn:hover,
-  .daycard-diff-toggle-btn:hover {
-    border-color: var(--amber);
-  }
-  .daycard-turnpoints {
-    display: inline-flex;
-    flex-wrap: wrap;
-    gap: 4px;
-    margin-left: 6px;
-    vertical-align: middle;
-  }
-  .daycard-turnpoint-badge {
-    font-family: var(--font-pixel);
-    font-size: 10px;
-    line-height: 1.2;
-    padding: 1px 6px;
-    border-radius: 999px;
-    border: 1px solid color-mix(in srgb, var(--amber) 55%, var(--line));
-    background: color-mix(in srgb, var(--amber) 14%, var(--panel));
-    color: var(--amber);
-  }
-  .daycard-worldline-diff-host {
-    margin-top: 10px;
-  }
-  .worldline-diff-card {
-    padding: 12px;
-    border-radius: 8px;
-    border: 1px solid var(--line);
-    background: color-mix(in srgb, var(--panel) 96%, var(--base));
-    box-shadow: 0 8px 24px color-mix(in srgb, var(--base) 50%, transparent);
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  }
-  .worldline-diff-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 8px;
-    padding-bottom: 6px;
-    border-bottom: 1px solid var(--line-faint);
-  }
-  .worldline-diff-header h3 {
-    margin: 0;
-    font-family: var(--font-pixel);
-    font-size: 13px;
-    color: var(--ink);
-  }
-  .worldline-diff-proof {
-    font-size: 10px;
-    padding: 2px 7px;
-    border-radius: 999px;
-    border: 1px solid color-mix(in srgb, var(--amber) 60%, var(--line));
-    color: var(--amber);
-  }
-  .worldline-diff-meta {
-    font-size: 11px;
-    color: var(--muted);
-  }
-  .worldline-diff-columns {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 8px;
-  }
-  .worldline-diff-col {
-    padding: 8px;
-    border-radius: 6px;
-    border: 1px solid var(--line-faint);
-    background: color-mix(in srgb, var(--base) 55%, transparent);
-    font-size: 11px;
-    color: var(--ink);
-  }
-  .worldline-diff-metrics {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-  }
-  .worldline-diff-metric {
-    font-family: var(--font-pixel);
-    font-size: 11px;
-    padding: 2px 8px;
-    border-radius: 5px;
-    border: 1px solid var(--line);
-    background: color-mix(in srgb, var(--panel) 88%, transparent);
-    color: var(--ink);
-  }
-  .worldline-diff-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    padding-top: 6px;
-    border-top: 1px dashed var(--line-faint);
-  }
-  .worldline-diff-actions button {
-    font-family: var(--font-pixel);
-    font-size: 11px;
-    padding: 4px 10px;
-    border-radius: 5px;
-    border: 1px solid var(--line);
-    background: var(--panel);
-    color: var(--ink);
-    cursor: pointer;
-  }
-  .worldline-diff-actions button:hover {
-    border-color: var(--amber);
-    color: var(--amber);
-  }
-  /* 顶栏世界切换器与「全员大模型」快捷条（纯 CSS 变量） */
-  .world-switch-wrap {
-    position: relative;
-    display: inline-flex;
-    align-items: center;
-  }
-  .world-switch-btn,
-  .llm-quick-btn {
-    font-family: var(--font-pixel);
-    font-size: 11px;
-    padding: 4px 10px;
-    border-radius: 999px;
-    border: 1px solid var(--line);
-    background: color-mix(in srgb, var(--panel) 92%, transparent);
-    color: var(--ink);
-    cursor: pointer;
-    white-space: nowrap;
-    transition: border-color 120ms ease, color 120ms ease, background 120ms ease;
-  }
-  .llm-quick-btn {
-    border-color: color-mix(in srgb, var(--amber) 65%, var(--line));
-    color: var(--amber);
-    background: color-mix(in srgb, var(--amber) 12%, var(--panel));
-  }
-  .world-switch-btn:hover,
-  .llm-quick-btn:hover:not(:disabled) {
-    border-color: var(--amber);
-    color: var(--amber);
-  }
-  .llm-quick-btn:disabled {
-    opacity: 0.65;
-    cursor: wait;
-  }
-  .world-switch-menu {
-    position: absolute;
-    top: calc(100% + 6px);
-    left: 0;
-    z-index: 40;
-    min-width: 240px;
-    padding: 6px;
-    border-radius: 8px;
-    border: 1px solid var(--line);
-    background: color-mix(in srgb, var(--panel) 97%, var(--base));
-    backdrop-filter: blur(10px);
-    box-shadow: 0 10px 28px color-mix(in srgb, var(--base) 65%, transparent);
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-  }
-  .world-switch-menu[hidden] {
-    display: none;
-  }
-  .world-switch-item {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 2px;
-    width: 100%;
-    padding: 7px 10px;
-    border-radius: 6px;
-    border: 1px solid transparent;
-    background: transparent;
-    color: var(--ink);
-    text-align: left;
-    cursor: pointer;
-  }
-  .world-switch-item:hover {
-    border-color: var(--line);
-    background: color-mix(in srgb, var(--base) 45%, transparent);
-  }
-  .world-switch-item.is-current {
-    border-color: color-mix(in srgb, var(--amber) 60%, var(--line));
-    background: color-mix(in srgb, var(--amber) 12%, transparent);
-  }
-  .world-switch-name {
-    font-family: var(--font-pixel);
-    font-size: 12px;
-    color: var(--ink);
-  }
-  .world-switch-item.is-current .world-switch-name {
-    color: var(--amber);
-  }
-  .world-switch-note {
-    font-size: 10px;
-    color: var(--muted);
-  }
-  .llm-live-toast {
-    width: 100%;
-    max-width: 960px;
-    box-sizing: border-box;
-    margin-top: 6px;
-    padding: 7px 12px;
-    border-radius: 6px;
-    border: 1px solid color-mix(in srgb, var(--amber) 55%, var(--line));
-    background: color-mix(in srgb, var(--panel) 94%, transparent);
-    color: var(--ink);
-    font-size: 12px;
-    line-height: 1.45;
-  }
-  .llm-live-toast[hidden] {
-    display: none;
-  }
-    </style>
+    <meta name="theme-color" content="#070b0c" />
+    <meta name="description" content="像素世界引擎 v2：世界自己跑，神谕只通过白名单命令改变它。" />
+    <title>莞尔的世界 · 像素世界引擎 v2</title>
+    <!-- 样式体系：tokens → base → shell → hud → panels → overlays → responsive。
+         全部源色只定义在 src/styles/tokens.css（UI 9 色硬预算）。 -->
+    <link rel="stylesheet" href="/src/styles/index.css" />
   </head>
   <body>
     <a class="skip-link" href="#utterance">跳到神谕输入</a>
 
-    <div id="topbar">
-      <span class="brand">莞尔的世界</span>
-      <span id="hud-load" aria-live="polite">世界正在醒来…</span>
-      <span id="hud-net" title="上游事件流的连接状态">连接中</span>
-      <button type="button" id="chronicle-open" aria-expanded="false" aria-controls="chronicle">镇志</button>
-      <button type="button" id="daycard-open" aria-expanded="false" aria-controls="daycard">日历</button>
-      <div id="camera-bar" role="group" aria-label="取景"></div>
-      <span class="hintkey"><kbd>Ctrl</kbd>+<kbd>K</kbd> 降下神谕</span>
-    </div>
+    <header id="topbar">
+      <div class="brand-lockup">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span class="brand-stack">
+          <span class="brand" id="world-title">莞尔的世界</span>
+          <span class="brand-sub">PIXEL WORLD ENGINE · V2</span>
+        </span>
+      </div>
 
-    <!-- 开场提示：第一次进来的人先知道「这一步做什么」。不是弹窗、不挡画布，
-         第一次提交神谕或第一次点画布就收起；不靠计时器，也不引入过渡。 -->
-    <div id="entry-hint" role="note">
-      <span class="entry-hint-tag">先看一眼</span>
-      <span>她在祭坛边。按 <kbd>Ctrl</kbd>+<kbd>K</kbd> 说第一句话，或右键点一个人看她记得什么。</span>
-    </div>
+      <div class="topbar-status">
+        <span id="hud-load" aria-live="polite">世界正在醒来…</span>
+        <span id="hud-net" title="上游事件流的连接状态">连接中</span>
+      </div>
 
-    <div id="stage">
+      <nav id="topbar-actions" aria-label="主导航">
+        <button type="button" id="chronicle-open" class="chip" aria-expanded="false" aria-controls="chronicle">镇志</button>
+        <button type="button" id="daycard-open" class="chip" aria-expanded="false" aria-controls="daycard">日历</button>
+        <div id="camera-bar" role="group" aria-label="取景"></div>
+        <button type="button" id="palette-open" class="chip" aria-haspopup="dialog" aria-controls="command-palette" title="打开神谕命令面板">
+          <kbd>Ctrl</kbd><kbd>K</kbd><span>命令</span>
+        </button>
+        <button type="button" id="help-open" class="chip" aria-haspopup="dialog" aria-controls="help-sheet" title="帮助与快捷键" aria-label="帮助与快捷键">?</button>
+      </nav>
+    </header>
+
+    <!-- 开场指引：一条不挡画布的四步横条。第一次提交神谕或第一次点画布就收起。 -->
+    <section id="entry-hint" role="note" aria-label="上手指引">
+      <span class="entry-hint-tag">上手指引</span>
+      <ol class="entry-steps">
+        <li><span class="entry-step-no">01</span>在神谕台说一句话</li>
+        <li><span class="entry-step-no">02</span>点一位居民，看她记得什么</li>
+        <li><span class="entry-step-no">03</span>翻开镇志与日历看编年史</li>
+        <li><span class="entry-step-no">04</span>按 <kbd>Ctrl</kbd>+<kbd>K</kbd> 唤起命令面板</li>
+      </ol>
+    </section>
+
+    <main id="stage">
       <div id="app"></div>
       <div id="world-overlay"></div>
-      <!-- 左上角：时钟天气牌 + 村民头像条（P1）。与小地图同一套位置语言，
-           压在画布左上；头像与微标都是文字，?art=0 时也不发任何请求。 -->
+      <!-- 左上角：时钟天气牌 + 村民头像条。与小地图同一套位置语言，压在画布左上。 -->
       <div id="village-hud" aria-label="时辰天气与村民">
         <span id="village-clock" aria-live="off"></span>
         <div id="village-strip" role="group" aria-label="村民头像条"></div>
         <button type="button" id="village-follow" disabled>跟随</button>
       </div>
       <div id="minimap" role="group" aria-label="世界小地图"></div>
-    </div>
+    </main>
 
     <div id="queue" hidden aria-label="手头的活">
       <span class="label">在手</span>
@@ -1553,9 +74,10 @@
       <button class="secondary" type="button" id="clock-align-no">暂不</button>
     </div>
 
-    <form class="oracle" id="oracle">
+    <form class="oracle" id="oracle" aria-label="降下神谕">
+      <span class="oracle-mark" aria-hidden="true">◈</span>
       <div class="row">
-        <input id="utterance" autocomplete="off" placeholder="对世界说一句话：建一间工坊 / 下雨 / 查一下资料" />
+        <input id="utterance" autocomplete="off" placeholder="对世界说一句话：建一间工坊 / 下雨 / 查一下资料" aria-label="神谕内容" />
         <button class="primary" type="submit">降下神谕</button>
       </div>
       <div id="reply" role="status" aria-live="polite"></div>
@@ -1606,6 +128,7 @@
       <button type="button" id="debug-toggle" title="调试面板（快捷键 D）" aria-expanded="false" aria-controls="debug-panel">⚙ 调试</button>
     </div>
 
+    <!-- 单位状态菜单：点人/点楼时由场景推过来的一帧只读状态。 -->
     <aside id="unit-status" hidden aria-label="单位状态">
       <div class="unit-status-head">
         <strong id="unit-status-title"></strong>
@@ -1613,10 +136,10 @@
         <button type="button" id="unit-status-close">关闭</button>
       </div>
       <div id="unit-status-body"></div>
-      <!-- 留给未来：干涉世界。现在只有占位，不接任何写通道。 -->
       <div class="unit-status-placeholder" aria-disabled="true">干涉世界（未开放）</div>
     </aside>
 
+    <!-- 调试面板：只读浮层，只在 ?debug=1 那一层展开。 -->
     <aside id="debug-panel" hidden aria-label="上帝调试面板">
       <div class="dbg-head">
         <strong>上帝调试面板</strong>
@@ -1636,9 +159,7 @@
       <div id="debug-inject-slot"></div>
     </aside>
 
-    <!-- 镇志抽屉：把 memory/ 读成一本能翻开的编年史（票据 #7）。
-         放在左侧，与右侧的调试面板错开——两个都从右边出来会互相压。
-         中文走 DOM 不走 canvas（SPEC §11.8「中文与长文一律不进 canvas」），所以这里是普通 HTML。 -->
+    <!-- 镇志抽屉：把记忆读成一本能翻开的编年史。中文走 DOM 不走 canvas。 -->
     <aside id="chronicle" hidden aria-label="镇志">
       <div class="chronicle-head">
         <strong id="chronicle-heading">镇志</strong>
@@ -1659,9 +180,7 @@
       </div>
     </aside>
 
-    <!-- 日历抽屉：每天一行「有没有事 / 几个人 / 哪一天不平静」。
-         数据来自场景的 `dayCards()`，只读 `DayDigest` 与事实，不改存档。
-         与镇志互斥——两者都落在左侧。中文全走 DOM（SPEC §11.8「中文与长文一律不进 canvas」）。 -->
+    <!-- 日历抽屉：每天一行，以及命运分叉沙盘入口。与镇志互斥，同落在左侧。 -->
     <aside id="daycard" hidden aria-label="日历">
       <div class="daycard-head">
         <strong id="daycard-heading">日历</strong>
@@ -1677,9 +196,7 @@
       <div id="daycard-list"></div>
     </aside>
 
-    <!-- 村民面板：点一个人，她说她记得的事。读的是检索 Top-3（`recallForDialogue`），
-         不调模型、不改世界。落在右侧——镇志已经占了左边，而调试面板只在 ?debug=1
-         时展开。中文全走 DOM（SPEC §11.8「中文与长文一律不进 canvas」）。 -->
+    <!-- 村民面板：点一个人，她说她记得的事。落在右侧。 -->
     <aside id="villager-panel" hidden aria-label="她记得的事">
       <div class="villager-head">
         <strong id="villager-panel-name"></strong>
@@ -1689,10 +206,7 @@
       <div id="villager-panel-actions" role="group" aria-label="对她做点什么"></div>
     </aside>
 
-    <!-- 碑：点镇心旁边那块石头，看镇上认下了哪些事。
-         碑文全走 DOM（SPEC §11.8「中文与长文一律不进 canvas」/ D5-A）：canvas 里只有一块石头，字在这里。
-         空态那句把 `legendHolders` / `legendDays` 两个数说给用户听，
-         不让他对着空白等。 -->
+    <!-- 碑：点镇心旁边那块石头，看镇上认下了哪些事。落在左下。 -->
     <aside id="stele-panel" hidden aria-label="碑">
       <div class="stele-head">
         <strong>碑</strong>
@@ -1701,9 +215,7 @@
       <div id="stele-panel-body"></div>
     </aside>
 
-    <!-- 楼：点一栋铺子，看它叫什么、接过什么活、墙上留着什么。
-         四行四个来源，一个都不新造（见 `ui/building-panel.ts` 文件头那张表）。
-         名字带称号时标题就是「账房·立事」——地名演变（协议 §11）在这里落地。 -->
+    <!-- 楼：点一栋铺子，看它叫什么、接过什么活、墙上留着什么。落在右下。 -->
     <aside id="building-panel" hidden aria-label="楼">
       <div class="building-head">
         <strong id="building-panel-name"></strong>
@@ -1712,6 +224,7 @@
       <div id="building-panel-body"></div>
     </aside>
 
+    <!-- 急件请旨：等玩家答复的上游 blocked 单。 -->
     <section id="decree" aria-live="polite" hidden>
       <div class="masthead">
         <span class="name">急件请旨</span>
@@ -1722,7 +235,7 @@
       <p class="decree-hint">答复走上游那一边。上游把结果写回日志之后，世界下一拍就会读到，急件自动收回。</p>
     </section>
 
-    <!-- 报纸与石板：世界的编年史。压到最下面，不跟主舞台抢注意力。 -->
+    <!-- 神谕日报：世界自己的编年史。压到下面，不跟主舞台抢注意力。 -->
     <section id="paper" aria-live="polite">
       <div class="masthead">
         <span class="name">神谕日报</span>
@@ -1746,6 +259,71 @@
       点按钮和打字走同一条神谕通道。
     </footer>
 
+    <!-- 神谕命令面板（Ctrl+K）：把散落各处的动作收进一个可搜索的入口。 -->
+    <div id="command-palette" hidden role="dialog" aria-modal="true" aria-label="神谕命令面板">
+      <div class="palette-scrim" data-palette-close></div>
+      <div class="palette-box" role="document">
+        <div class="palette-head">
+          <span class="palette-glyph" aria-hidden="true">⌘</span>
+          <input id="palette-input" type="text" autocomplete="off" spellcheck="false" placeholder="搜索命令：面板 / 神谕 / 时辰 / 神迹…" aria-label="搜索命令" />
+          <kbd>Esc</kbd>
+        </div>
+        <div id="palette-list" role="listbox" aria-label="命令列表"></div>
+        <div id="palette-empty" hidden>没有匹配的命令。换个关键词试试。</div>
+        <div class="palette-foot">
+          <span><kbd>↑</kbd><kbd>↓</kbd> 选择</span>
+          <span><kbd>↵</kbd> 执行</span>
+          <span><kbd>Esc</kbd> 关闭</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 帮助面板：规则、上手指引、快捷键与面板地图。 -->
+    <div id="help-sheet" hidden role="dialog" aria-modal="true" aria-label="帮助与快捷键">
+      <div class="sheet-scrim" data-help-close></div>
+      <div class="sheet-box" role="document">
+        <div class="sheet-head">
+          <h2>观测手册 <span>FIELD MANUAL</span></h2>
+          <button type="button" id="help-close">关闭</button>
+        </div>
+        <div class="sheet-body">
+          <section>
+            <h3>这是什么</h3>
+            <p>一座自己会过日子的像素小镇。时间、潮汐、作息与资源都按固定步长模拟推进，拔掉模型也照常运转；你说的话会先过白名单校验，再在下一拍统一结算。世界可以拒绝你，拒绝时会说清原因。</p>
+          </section>
+          <section>
+            <h3>三步上手</h3>
+            <ol class="sheet-steps">
+              <li><b>说一句</b>在神谕台输入「下雨」「涨潮」「建一间工坊」。</li>
+              <li><b>点一位</b>点画布里的居民或铺子，读状态、记忆与墙上的痕迹。</li>
+              <li><b>翻一翻</b>打开镇志与日历，看每一天留下的编年史与分叉。</li>
+            </ol>
+          </section>
+          <section>
+            <h3>快捷键</h3>
+            <table class="sheet-keys">
+              <tbody>
+                <tr><td><kbd>Ctrl</kbd>+<kbd>K</kbd></td><td>打开 / 关闭神谕命令面板</td></tr>
+                <tr><td><kbd>Esc</kbd></td><td>关闭当前面板；输入框里则退出输入</td></tr>
+                <tr><td><kbd>D</kbd></td><td>调试模式下开关上帝调试面板</td></tr>
+                <tr><td><kbd>?</kbd></td><td>打开这本观测手册</td></tr>
+              </tbody>
+            </table>
+          </section>
+          <section>
+            <h3>面板地图</h3>
+            <p>点画布里的居民、铺子或石碑会打开对应的侧栏；镇志与日历常驻顶栏。也可以从命令面板（<kbd>Ctrl</kbd>+<kbd>K</kbd>）直达。</p>
+            <div class="sheet-links">
+              <button type="button" data-open-panel="chronicle-open">打开镇志</button>
+              <button type="button" data-open-panel="daycard-open">打开日历</button>
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+
+    <!-- 通知栈：神谕回执与系统提示的统一出口。 -->
+    <div id="toast-stack" aria-live="polite" aria-atomic="false"></div>
 
     <script type="module" src="/src/main.ts"></script>
   </body>

@@ -6,9 +6,14 @@
   </picture>
 </p>
 
- # pixel-world-engine
-![TypeScript Phaser 4](//img.shields.io/badge/TypeScript-Phaser_4-blue) ![Backend FastAPI](//img.shields.io/badge/Backend-FastAPI-green) ![Tests 240+ Passing](//img.shields.io/badge/Tests-240%2B_Passing-brightgreen)
+# pixel-world-engine
+![TypeScript Phaser 4](//img.shields.io/badge/TypeScript-Phaser_4-blue) ![Backend FastAPI](//img.shields.io/badge/Backend-FastAPI-green) ![Tests 2787 Passing](//img.shields.io/badge/Tests-2787_Passing-brightgreen) ![v2 Renovated](//img.shields.io/badge/v2-Renovated-e3a13c) ![Final Mile](//img.shields.io/badge/Final_Mile-Phase_1--5-5e6f6c)
 > 一个可换设定集的像素世界引擎：世界自己跑，LLM 只能输出白名单内的结构化命令去改变它。
+
+> **v2 翻新（2026-12-17）**：前端入口 / 样式 / 交互全部重做，服务端新增统一信封的 API v2，
+> 世界内核与存档契约保持不变。完整报告见 [`docs/V2_RENOVATION.md`](docs/V2_RENOVATION.md)，
+> 决策见 [`docs/adr/ADR_V2_RENOVATION.md`](docs/adr/ADR_V2_RENOVATION.md)。
+> 交互新增：`Ctrl/Cmd+K` 神谕命令面板（21 条命令）、`?` 观测手册、右下角通知栈。
 
 ![一个玩家动作，走完一整轮世界：世界自己跑 → 玩家发起 → 世界按法则结算 → 反馈可复核且世界继续跑](docs/evidence/interaction-eval/README-story.png)
 
@@ -35,16 +40,35 @@
 - **Why Markdown + YAML memory timeline**: Storing agent history in readable, day-indexed files under `memory/entries/` keeps memory inspectable, diffable, and auditable.
 - **Non-Goal**: Letting models mutate raw world state or coordinates directly — every proposal must clear schema whitelists, rule checks, and outer-loop circuit breakers.
 
+## 最终里程碑（Final Mile）
+
+2026-12-17 按五阶段协议完成一次“上线前证明与收敛”审计，全部交付在 [`docs/final-mile/`](docs/final-mile/)：
+
+| 阶段 | 报告 | 结论 | 核心读数与开放反例 |
+| --- | --- | --- | --- |
+| 1 Prove the System | [PHASE_1_REPORT](docs/final-mile/phase-1/PHASE_1_REPORT.md) | `PASS WITH GAPS` | 2797 tests / 2787 pass / 0 fail / 10 skipped；12 条主张、10 个证明缺口 |
+| 2 Performance 100x | [PHASE_2_REPORT](docs/final-mile/phase-2/PHASE_2_REPORT.md) | `PASS WITH GAPS` | 构建 2.10s（JS 2,100.90 kB / gzip 592.70 kB）；未达 100x；5 项优化提案待批准 |
+| 3 Codebase Reduction | [PHASE_3_REPORT](docs/final-mile/phase-3/PHASE_3_REPORT.md) | `PASS WITH GAPS` | v2 tracked 净 −1,967 行；列出 697 行未接线模块等待批准删减项 |
+| 4 Historical Bugs to Properties | [PHASE_4_REPORT](docs/final-mile/phase-4/PHASE_4_REPORT.md) | `PASS WITH GAPS` | 68 条历史 Bug/开放项、20 条属性；变异矩阵待批准 |
+| 5 Invariants & Counterexamples | [PHASE_5_REPORT](docs/final-mile/phase-5/PHASE_5_REPORT.md) | `PASS WITH GAPS` | 26 条不变量；存档版本模型 8 状态/7 边 5 项全 true；5 条开放反例 |
+
+> 主要开放反例：拆帧确定性分叉、回溯事实约 60% 缺失、渲染绘制峰值超 30k 设计目标（硬闸内债务）、`window.Oracle` 生产可达、未接线模块/死字段。详见 [`COUNTEREXAMPLES`](docs/final-mile/phase-5/COUNTEREXAMPLES/README.md)。
+
 ## 目录
 
 | 路径 | 职责 |
 | --- | --- |
-| `world-client/src/world/` | 确定性模拟内核，不依赖 Phaser API |
+| `world-client/src/main.ts` | 入口（17 行）：只调 `app/bootstrap.ts` |
+| `world-client/src/app/` | v2 装配层：`bootstrap` / `game` / `world-factory` / `panels` / `commands` / `save-io` / `debug-seed` |
+| `world-client/src/styles/` | v2 样式体系：`tokens` / `base` / `shell` / `hud` / `panels` / `overlays` / `responsive`（UI 9 色只在 `tokens.css` 定义） |
+| `world-client/src/world/` | 确定性模拟内核，不依赖 Phaser API；契约与常量在 `simulation-types.ts` |
 | `world-client/src/render/` | Phaser 4 渲染：瓦片、建筑、村民、光层、位图素材 |
 | `world-client/src/settings/` | 设定集加载器（莞尔镇 / 灯潮界） |
-| `world-client/src/ui/` | DOM 覆盖层：编年史、日历、神谕、单位面板 |
+| `world-client/src/ui/` | DOM 覆盖层：编年史、日历、神谕、单位面板、命令面板、通知、观测手册 |
 | `world-client/public/assets/` | 离线生成的位图素材与 `manifest.json` |
 | `world-client/eval/` | 验收截图与基线 |
+| `server/api_v2/` | API v2：统一信封 `{ok, data, meta}` / `{ok, error, meta}`、Pydantic 响应模型、`/api/v2/*` |
+| `docs/final-mile/` | Final Mile 五阶段审计交付：真实架构/证据矩阵、性能基线、精简提案、历史 Bug 账本、不变量与反例（含可运行模型检查） |
 | `server/rules/` | 命令 Schema 与规则校验引擎 |
 | `server/oracle/` | LLM 网关与结构化造物主接口 |
 | `server/memory/` | 记忆落盘、证据核对与每日快照 |
@@ -189,3 +213,4 @@ PIXEL_WORLD_URL=http://127.0.0.1:52xx/ node scripts/eval-interaction.mjs --split
 | 美术设定与参考图 | `docs/art/` |
 | 证据与实拍 | `docs/evidence/` |
 | 迭代目标暂存 | `docs/iterations/` |
+
