@@ -114,7 +114,7 @@ let off = await run('0');
 // 共享 runner 的 rAF 采样偶尔会被别的 lane 抢 CPU 拉低一档（例如 art=1 落在
 // 30Hz、art=0 落在 60Hz，差值恰好一帧）。只复测一次：真回归会稳定复现，
 // 采样噪声则会被复测抓住；复测结果仍用于最终判定，不拿第一次的「较好值」洗白。
-const timingOffGate = (): boolean => (
+const timingOffGate = () => (
   on.timing.median - off.timing.median > MEDIAN_TOLERANCE_MS
   || on.timing.median > MAX_RUNNER_VSYNC_MS + MEDIAN_TOLERANCE_MS
   || off.timing.median > MAX_RUNNER_VSYNC_MS + MEDIAN_TOLERANCE_MS
