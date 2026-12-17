@@ -69,6 +69,7 @@ test('buildPaletteItems 把 run 绑到上下文：神谕示例走 say、面板�
     miracle: (kind) => calls.push(`miracle:${kind}`),
     saveNow: () => calls.push('save'),
     toggleImmersive: () => calls.push('immersive'),
+    toggleWorkbench: () => calls.push('workbench'),
   };
   const items = buildPaletteItems(ctx);
   const run = (id: string): void => {
@@ -83,6 +84,7 @@ test('buildPaletteItems 把 run 绑到上下文：神谕示例走 say、面板�
   run('phase:auto');
   run('miracle:cat');
   run('system:save');
+  run('system:workbench');
   run('system:immersive');
   run('system:focus-oracle');
   assert.deepEqual(calls, [
@@ -92,6 +94,7 @@ test('buildPaletteItems 把 run 绑到上下文：神谕示例走 say、面板�
     'auto-phase',
     'miracle:cat',
     'save',
+    'workbench',
     'immersive',
     'focus',
   ]);

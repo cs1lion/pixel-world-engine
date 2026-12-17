@@ -13,9 +13,9 @@
 > **v2 翻新（2026-12-17）**：前端入口 / 样式 / 交互全部重做，服务端新增统一信封的 API v2，
 > 世界内核与存档契约保持不变。完整报告见 [`docs/V2_RENOVATION.md`](docs/V2_RENOVATION.md)，
 > 决策见 [`docs/adr/ADR_V2_RENOVATION.md`](docs/adr/ADR_V2_RENOVATION.md)。
-> 交互新增：`Ctrl/Cmd+K` 神谕命令面板（22 条命令）、`?` 观测手册、右下角通知栈。
+> 交互新增：`Ctrl/Cmd+K` 神谕命令面板（23 条命令）、`?` 观测手册、右下角通知栈（后移至右上角）。
 
-> **UI/UX 升级（2026-12-17，世界优先观测台）**：顶栏压回单行，画布顶到首屏；上手指引改为画布左下角可收起浮卡；状态行与神谕输入合并为底部指挥坞并加入快捷神谕；取景与「沉浸」收进画布底部胶囊；`I` / `Esc` 切换沉浸模式（只留画布），命令面板新增「切换沉浸模式」。改后截图与读数见 [`docs/evidence/uiux-world-first/README.md`](docs/evidence/uiux-world-first/README.md)。
+> **UI/UX 升级（2026-12-17，世界优先观测台 + 观测抽屉/工作台）**：顶栏压回单行，画布顶到首屏；上手指引改为画布左下角可收起浮卡；状态行与神谕输入合并为底部指挥坞并加入快捷神谕；取景与「沉浸」收进画布底部胶囊；`I` / `Esc` 切换沉浸模式（只留画布），命令面板新增「切换沉浸模式」。随后补齐统一右侧观测抽屉（镇志 / 日历 / 居民 / 楼 / 碑共用一扇带标签的右侧抽屉，`obs-drawer.ts` 收敛单一视图）与可选左侧观测工作台（`W` 或画布底部「工作台」切换，集中显示居民、在手任务、世界快照与快捷入口）。改后截图与读数见 [`docs/evidence/uiux-world-first/README.md`](docs/evidence/uiux-world-first/README.md) 与 [`docs/evidence/uiux-phase2/README.md`](docs/evidence/uiux-phase2/README.md)。
 
 ![一个玩家动作，走完一整轮世界：世界自己跑 → 玩家发起 → 世界按法则结算 → 反馈可复核且世界继续跑](docs/evidence/interaction-eval/README-story.png)
 

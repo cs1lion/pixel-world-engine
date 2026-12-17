@@ -48,8 +48,9 @@
       </div>
       <div id="minimap" role="group" aria-label="世界小地图"></div>
       <!-- 取景与沉浸：收进画布右下角的浮层胶囊，顶栏只留导航与状态。 -->
-      <div id="stage-tools" role="group" aria-label="取景与沉浸">
+      <div id="stage-tools" role="group" aria-label="取景与视图">
         <div id="camera-bar" role="group" aria-label="取景"></div>
+        <button type="button" id="workbench-toggle" aria-pressed="false" title="观测工作台（W）：居民、任务与快照">工作台</button>
         <button type="button" id="immersive-toggle" aria-pressed="false" title="沉浸模式（I）：收起界面，只看画布">沉浸</button>
       </div>
       <!-- 开场指引：浮在画布左下角的小卡片，不占页面高度；第一次提交神谕、点画布或点收起后消失。 -->
@@ -66,6 +67,34 @@
         </ol>
       </section>
     </main>
+
+    <!-- 观测工作台：可选的左侧轻量侧栏（默认收起），把居民、在手任务与世界快照放在视野边缘。 -->
+    <aside id="workbench-rail" hidden aria-label="观测工作台">
+      <header class="wb-head">
+        <span class="wb-title">观测工作台</span>
+        <button type="button" id="workbench-close" aria-label="关闭观测工作台">关闭</button>
+      </header>
+      <div class="wb-body">
+        <div id="wb-summary" class="wb-summary" aria-live="polite"></div>
+        <section class="wb-sec">
+          <h4>居民</h4>
+          <div id="wb-villagers" class="wb-list"></div>
+        </section>
+        <section class="wb-sec">
+          <h4>在手</h4>
+          <div id="wb-tasks" class="wb-list"></div>
+        </section>
+        <section class="wb-sec">
+          <h4>世界</h4>
+          <div id="wb-world" class="wb-list"></div>
+        </section>
+        <div class="wb-links">
+          <button type="button" data-wb-open="chronicle-open">镇志</button>
+          <button type="button" data-wb-open="daycard-open">日历</button>
+          <button type="button" data-wb-open="help-open">手册</button>
+        </div>
+      </div>
+    </aside>
 
     <!-- 神谕台：状态行 + 神谕输入合成一块底部指挥坞，世界是主角，这里是唯一的主操作面。 -->
     <section id="command-dock" aria-label="神谕台">
@@ -177,69 +206,87 @@
       <div id="debug-inject-slot"></div>
     </aside>
 
-    <!-- 镇志抽屉：把记忆读成一本能翻开的编年史。中文走 DOM 不走 canvas。 -->
-    <aside id="chronicle" hidden aria-label="镇志">
-      <div class="chronicle-head">
-        <strong id="chronicle-heading">镇志</strong>
-        <span class="chronicle-actions">
-          <button type="button" id="chronicle-refresh">重读</button>
-          <button type="button" id="chronicle-back" hidden>返回</button>
-          <button type="button" id="chronicle-dock-left">贴左</button>
-          <button type="button" id="chronicle-dock-right">贴右</button>
-          <button type="button" id="chronicle-dock-restore">还原</button>
-          <button type="button" id="chronicle-close">关闭</button>
-        </span>
-      </div>
-      <div id="chronicle-list" class="chronicle-pane"></div>
-      <div id="chronicle-reader" class="chronicle-pane" hidden>
-        <h3 id="chronicle-reader-title"></h3>
-        <p id="chronicle-reader-subtitle"></p>
-        <div id="chronicle-reader-body"></div>
-      </div>
-    </aside>
+    <!-- 统一右侧观测抽屉：镇志 / 日历 / 居民 / 楼 / 碑共用一扇右侧滑出抽屉。
+         各面板仍保留自己的 id 与 hidden 状态（模块照旧开关），抽屉外壳由
+         ui/obs-drawer.ts 监听并同步标签与显隐；同一时刻只展示一个视图。 -->
+    <aside id="obs-drawer" hidden aria-label="观测抽屉">
+      <header class="obs-drawer-head">
+        <span class="obs-drawer-title">观测</span>
+        <div id="obs-drawer-tabs" role="tablist" aria-label="观测视图">
+          <button type="button" id="obs-tab-chronicle" role="tab" aria-selected="false" aria-controls="chronicle">镇志</button>
+          <button type="button" id="obs-tab-daycard" role="tab" aria-selected="false" aria-controls="daycard">日历</button>
+          <button type="button" id="obs-tab-villager" role="tab" aria-selected="false" aria-controls="villager-panel" hidden>居民</button>
+          <button type="button" id="obs-tab-building" role="tab" aria-selected="false" aria-controls="building-panel" hidden>楼</button>
+          <button type="button" id="obs-tab-stele" role="tab" aria-selected="false" aria-controls="stele-panel" hidden>碑</button>
+        </div>
+        <button type="button" id="obs-drawer-close" class="obs-drawer-close" aria-label="关闭观测抽屉">关闭</button>
+      </header>
+      <div id="obs-drawer-body">
+        <!-- 镇志视图：把记忆读成一本能翻开的编年史。中文走 DOM 不走 canvas。 -->
+        <aside id="chronicle" hidden aria-label="镇志">
+          <div class="chronicle-head">
+            <strong id="chronicle-heading">镇志</strong>
+            <span class="chronicle-actions">
+              <button type="button" id="chronicle-refresh">重读</button>
+              <button type="button" id="chronicle-back" hidden>返回</button>
+              <button type="button" id="chronicle-dock-left">贴左</button>
+              <button type="button" id="chronicle-dock-right">贴右</button>
+              <button type="button" id="chronicle-dock-restore">还原</button>
+              <button type="button" id="chronicle-close">关闭</button>
+            </span>
+          </div>
+          <div id="chronicle-list" class="chronicle-pane"></div>
+          <div id="chronicle-reader" class="chronicle-pane" hidden>
+            <h3 id="chronicle-reader-title"></h3>
+            <p id="chronicle-reader-subtitle"></p>
+            <div id="chronicle-reader-body"></div>
+          </div>
+        </aside>
 
-    <!-- 日历抽屉：每天一行，以及命运分叉沙盘入口。与镇志互斥，同落在左侧。 -->
-    <aside id="daycard" hidden aria-label="日历">
-      <div class="daycard-head">
-        <strong id="daycard-heading">日历</strong>
-        <span class="daycard-actions">
-          <button type="button" id="daycard-range-7" aria-pressed="false">近 7 天</button>
-          <button type="button" id="daycard-range-30" aria-pressed="true">近 30 天</button>
-          <button type="button" id="daycard-range-all" aria-pressed="false">全部</button>
-          <button type="button" id="daycard-refresh">重读</button>
-          <button type="button" id="daycard-close">关闭</button>
-        </span>
-      </div>
-      <p id="daycard-note" class="daycard-note"></p>
-      <div id="daycard-list"></div>
-    </aside>
+        <!-- 日历视图：每天一行，以及命运分叉沙盘入口。 -->
+        <aside id="daycard" hidden aria-label="日历">
+          <div class="daycard-head">
+            <strong id="daycard-heading">日历</strong>
+            <span class="daycard-actions">
+              <button type="button" id="daycard-range-7" aria-pressed="false">近 7 天</button>
+              <button type="button" id="daycard-range-30" aria-pressed="true">近 30 天</button>
+              <button type="button" id="daycard-range-all" aria-pressed="false">全部</button>
+              <button type="button" id="daycard-refresh">重读</button>
+              <button type="button" id="daycard-close">关闭</button>
+            </span>
+          </div>
+          <p id="daycard-note" class="daycard-note"></p>
+          <div id="daycard-list"></div>
+        </aside>
 
-    <!-- 村民面板：点一个人，她说她记得的事。落在右侧。 -->
-    <aside id="villager-panel" hidden aria-label="她记得的事">
-      <div class="villager-head">
-        <strong id="villager-panel-name"></strong>
-        <button type="button" id="villager-panel-close">关闭</button>
-      </div>
-      <div id="villager-panel-body"></div>
-      <div id="villager-panel-actions" role="group" aria-label="对她做点什么"></div>
-    </aside>
+        <!-- 村民视图：点一个人，她说她记得的事。 -->
+        <aside id="villager-panel" hidden aria-label="她记得的事">
+          <div class="villager-head">
+            <strong id="villager-panel-name"></strong>
+            <button type="button" id="villager-panel-close">关闭</button>
+          </div>
+          <div id="villager-panel-body"></div>
+          <div id="villager-panel-actions" role="group" aria-label="对她做点什么"></div>
+        </aside>
 
-    <!-- 碑：点镇心旁边那块石头，看镇上认下了哪些事。落在左下。 -->
-    <aside id="stele-panel" hidden aria-label="碑">
-      <div class="stele-head">
-        <strong>碑</strong>
-        <button type="button" id="stele-panel-close">关闭</button>
-      </div>
-      <div id="stele-panel-body"></div>
-    </aside>
+        <!-- 碑视图：点镇心旁边那块石头，看镇上认下了哪些事。 -->
+        <aside id="stele-panel" hidden aria-label="碑">
+          <div class="stele-head">
+            <strong>碑</strong>
+            <button type="button" id="stele-panel-close">关闭</button>
+          </div>
+          <div id="stele-panel-body"></div>
+        </aside>
 
-    <!-- 楼：点一栋铺子，看它叫什么、接过什么活、墙上留着什么。落在右下。 -->
-    <aside id="building-panel" hidden aria-label="楼">
-      <div class="building-head">
-        <strong id="building-panel-name"></strong>
-        <button type="button" id="building-panel-close">关闭</button>
+        <!-- 楼视图：点一栋铺子，看它叫什么、接过什么活、墙上留着什么。 -->
+        <aside id="building-panel" hidden aria-label="楼">
+          <div class="building-head">
+            <strong id="building-panel-name"></strong>
+            <button type="button" id="building-panel-close">关闭</button>
+          </div>
+          <div id="building-panel-body"></div>
+        </aside>
       </div>
-      <div id="building-panel-body"></div>
     </aside>
 
     <!-- 急件请旨：等玩家答复的上游 blocked 单。 -->
@@ -324,6 +371,7 @@
                 <tr><td><kbd>Ctrl</kbd>+<kbd>K</kbd></td><td>打开 / 关闭神谕命令面板</td></tr>
                 <tr><td><kbd>Esc</kbd></td><td>关闭当前面板；输入框里则退出输入</td></tr>
                 <tr><td><kbd>D</kbd></td><td>调试模式下开关上帝调试面板</td></tr>
+                <tr><td><kbd>W</kbd></td><td>打开 / 收起左侧观测工作台（居民、任务与快照）</td></tr>
                 <tr><td><kbd>I</kbd></td><td>进入 / 退出沉浸模式（只留画布）</td></tr>
                 <tr><td><kbd>?</kbd></td><td>打开这本观测手册</td></tr>
               </tbody>
@@ -331,8 +379,8 @@
           </section>
           <section>
             <h3>面板地图</h3>
-            <p>点画布里的居民、铺子或石碑会打开对应的侧栏；镇志与日历常驻顶栏。也可以从命令面板（<kbd>Ctrl</kbd>+<kbd>K</kbd>）直达。</p>
-            <p>取景（自由 / 跟随 / 导播）与「沉浸」浮在画布右下角。按 <kbd>I</kbd> 或 <kbd>Esc</kbd> 可以收起 / 恢复全部界面，只留画布与世界本身。</p>
+            <p>点画布里的居民、铺子或石碑，会在右侧「观测」抽屉打开对应视图；镇志与日历从顶栏或抽屉标签切换。按 <kbd>W</kbd> 或点画布底部「工作台」打开左侧观测工作台，集中查看居民、在手任务与世界快照。</p>
+            <p>取景（自由 / 跟随 / 导播）与视图开关浮在画布底部。按 <kbd>I</kbd> 或 <kbd>Esc</kbd> 可以收起 / 恢复全部界面，只留画布与世界本身。</p>
             <div class="sheet-links">
               <button type="button" data-open-panel="chronicle-open">打开镇志</button>
               <button type="button" data-open-panel="daycard-open">打开日历</button>

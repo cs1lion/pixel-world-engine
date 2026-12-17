@@ -23,6 +23,8 @@ export interface CommandContext {
   readonly saveNow?: () => void;
   /** 切换沉浸模式：与点画布右下角「沉浸」按钮、按 `I` 同一条路径。 */
   readonly toggleImmersive?: () => void;
+  /** 切换左侧观测工作台：与「工作台」按钮、按 `W` 同一条路径。 */
+  readonly toggleWorkbench?: () => void;
 }
 
 interface CommandSpec {
@@ -199,6 +201,15 @@ export const COMMAND_SPECS: readonly CommandSpec[] = [
     subtitle: '把此刻的世界写进单槽',
     keywords: ['save', '保存', '存档'],
     run: (ctx) => ctx.saveNow?.(),
+  },
+  {
+    id: 'system:workbench',
+    group: '系统',
+    title: '切换观测工作台',
+    subtitle: '左侧展开居民、在手任务与世界快照；按 W 也能开关',
+    keys: 'W',
+    keywords: ['workbench', '工作台', '侧栏', '观测', '居民', '任务'],
+    run: (ctx) => ctx.toggleWorkbench?.(),
   },
   {
     id: 'system:immersive',

@@ -346,6 +346,7 @@ for (const world of WORLDS) {
   const resetOverlays = async () => {
     await page.evaluate(() => {
       if (document.body.classList.contains('immersive')) document.querySelector('#immersive-exit')?.click();
+      if (document.body.classList.contains('workbench')) document.querySelector('#workbench-close')?.click();
       const palette = document.querySelector('#command-palette');
       if (palette !== null && !palette.hidden) document.querySelector('[data-palette-close]')?.click();
       const help = document.querySelector('#help-sheet');
@@ -424,6 +425,11 @@ for (const world of WORLDS) {
       slab: document.querySelector('#slab-count')?.textContent ?? '',
       queue: document.querySelector('#queue')?.hidden ?? true,
       chronicle: document.querySelector('#chronicle')?.hidden ?? true,
+      daycard: document.querySelector('#daycard')?.hidden ?? true,
+      villagerPanel: document.querySelector('#villager-panel')?.hidden ?? true,
+      buildingPanel: document.querySelector('#building-panel')?.hidden ?? true,
+      stelePanel: document.querySelector('#stele-panel')?.hidden ?? true,
+      drawer: document.querySelector('#obs-drawer')?.hidden ?? true,
       heading: (document.querySelector('#chronicle-heading')?.textContent ?? '').trim(),
       entries: document.querySelectorAll('.chronicle-row').length,
       reader: document.querySelector('#chronicle-reader')?.hidden ?? true,
@@ -434,6 +440,8 @@ for (const world of WORLDS) {
       llmToast: document.querySelector('#llm-live-toast')?.hidden ?? true,
       hint: document.querySelector('#entry-hint')?.hidden ?? true,
       immersive: document.body.classList.contains('immersive'),
+      workbench: document.body.classList.contains('workbench'),
+      rail: document.querySelector('#workbench-rail')?.hidden ?? true,
       dock: (() => { const f = (el) => [...(el?.classList ?? [])].filter((cn) => cn === 'dock-left' || cn === 'dock-right').join(','); return f(document.querySelector('#chronicle')) + '|' + f(document.body); })(),
     })`);
 
@@ -444,6 +452,11 @@ for (const world of WORLDS) {
     after.slab !== before.slab ||
     after.queue !== before.queue ||
     after.chronicle !== before.chronicle ||
+    after.daycard !== before.daycard ||
+    after.villagerPanel !== before.villagerPanel ||
+    after.buildingPanel !== before.buildingPanel ||
+    after.stelePanel !== before.stelePanel ||
+    after.drawer !== before.drawer ||
     after.heading !== before.heading ||
     after.entries !== before.entries ||
     after.reader !== before.reader ||
@@ -454,6 +467,8 @@ for (const world of WORLDS) {
     after.llmToast !== before.llmToast ||
     after.hint !== before.hint ||
     after.immersive !== before.immersive ||
+    after.workbench !== before.workbench ||
+    after.rail !== before.rail ||
     after.dock !== before.dock;
 
   /**

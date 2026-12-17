@@ -539,3 +539,160 @@ body.dock-right #stage { margin-right: var(--dock-w, 340px); }
 .dbg-val { text-align: right; min-width: 0; overflow-wrap: anywhere; }
 .dbg-inject { margin-top: 10px; color: var(--dim); }
 .dbg-inject button { display: block; margin-top: 4px; font-size: 11px; }
+/* ── 统一右侧观测抽屉（v4） ───────────────────────────────────────────── */
+
+#obs-drawer {
+  position: fixed;
+  top: 72px;
+  right: 12px;
+  z-index: var(--z-drawer);
+  width: min(380px, calc(100vw - 24px));
+  max-height: calc(100vh - 88px);
+  display: flex;
+  flex-direction: column;
+  color: var(--ink);
+  background: var(--surface-solid);
+  border: 1px solid var(--border-soft);
+  border-top: 2px solid var(--amber-rim);
+  border-radius: var(--radius-md);
+  box-shadow:
+    6px 6px 0 var(--shadow-hard),
+    0 18px 42px var(--shadow-soft);
+  overflow: hidden;
+  animation: obs-drawer-in var(--dur-med) var(--ease-out);
+}
+
+#obs-drawer[hidden] { display: none; }
+
+@keyframes obs-drawer-in {
+  from { opacity: 0; transform: translateX(10px); }
+  to { opacity: 1; transform: none; }
+}
+
+.obs-drawer-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  background: var(--surface-raised);
+  border-bottom: 1px solid var(--border-hair);
+}
+
+.obs-drawer-title {
+  color: var(--amber);
+  font-family: var(--font-pixel);
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  white-space: nowrap;
+}
+
+#obs-drawer-tabs {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-x: auto;
+}
+
+#obs-drawer-tabs button {
+  padding: 3px 8px;
+  color: var(--dim);
+  background: transparent;
+  border-color: transparent;
+  border-radius: var(--radius-sm);
+  font-family: var(--font-pixel);
+  font-size: 10px;
+}
+
+#obs-drawer-tabs button:hover:not(:disabled) {
+  color: var(--ink);
+  border-color: var(--border-hair);
+  background: var(--surface-sunken);
+}
+
+#obs-drawer-tabs button[aria-selected='true'],
+#obs-drawer-tabs button[aria-selected='true']:disabled {
+  color: var(--amber);
+  background: var(--amber-wash);
+  border-color: var(--amber-rim);
+  opacity: 1;
+  cursor: default;
+}
+
+button.obs-drawer-close {
+  padding: 3px 8px;
+  color: var(--ink-soft);
+  background: transparent;
+  border-color: var(--border-hair);
+  border-radius: var(--radius-sm);
+  font-size: 10px;
+}
+
+button.obs-drawer-close:hover {
+  color: var(--ink);
+  border-color: var(--amber-rim);
+  background: var(--amber-wash);
+}
+
+#obs-drawer-body {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+}
+
+#obs-drawer #obs-drawer-body > aside {
+  position: static;
+  inset: auto;
+  width: auto;
+  max-width: none;
+  max-height: none;
+  min-height: 0;
+  margin: 0;
+  padding: 12px 14px;
+  color: var(--ink);
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  backdrop-filter: none;
+  overflow: visible;
+}
+
+#obs-drawer #obs-drawer-body > #chronicle.docked {
+  top: auto;
+  bottom: auto;
+  left: auto;
+  right: auto;
+  width: auto;
+  border-radius: 0;
+}
+
+/* 抽屉外壳已经有统一关闭钮；各视图自己的关闭钮保留 DOM 与点击语义，只在视觉上收起。 */
+#obs-drawer #chronicle-close,
+#obs-drawer #daycard-close,
+#obs-drawer #villager-panel-close,
+#obs-drawer #stele-panel-close,
+#obs-drawer #building-panel-close {
+  display: none;
+}
+
+/* 镇志停靠（贴左 / 贴右）：外壳跟着变成占满一列的固定栏，内部视图回到普通流。 */
+#obs-drawer:has(#chronicle.docked) {
+  top: 0;
+  right: auto;
+  bottom: 0;
+  max-height: none;
+  width: var(--dock-w, 340px);
+  border-radius: 0;
+  border-top-width: 1px;
+  animation: none;
+}
+
+#obs-drawer:has(#chronicle.dock-left) { left: 0; right: auto; }
+#obs-drawer:has(#chronicle.dock-right) { right: 0; left: auto; }
+
+#obs-drawer #obs-drawer-body #chronicle.dock-left .dock-resizer { right: 0; }
+#obs-drawer #obs-drawer-body #chronicle.dock-right .dock-resizer { left: 0; }
+#obs-drawer #obs-drawer-body .dock-resizer { z-index: 2; }
