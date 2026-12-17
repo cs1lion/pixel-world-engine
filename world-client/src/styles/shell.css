@@ -147,7 +147,6 @@
   border: 1px solid var(--border-soft);
   border-left: 3px solid var(--amber);
   border-radius: var(--radius-md);
-  backdrop-filter: blur(10px) saturate(115%);
   box-shadow: 4px 4px 0 var(--shadow-hard);
   font-size: 11px;
   line-height: 1.5;
@@ -264,7 +263,6 @@
   background: var(--surface-glass);
   border: 1px solid var(--border-soft);
   border-radius: var(--radius-md);
-  backdrop-filter: blur(8px) saturate(115%);
   box-shadow: 3px 3px 0 var(--shadow-soft);
 }
 

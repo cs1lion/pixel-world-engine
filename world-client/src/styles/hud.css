@@ -17,7 +17,6 @@
   background: color-mix(in srgb, var(--panel) 78%, transparent);
   border: 1px solid var(--border-soft);
   border-radius: var(--radius-pill);
-  backdrop-filter: blur(8px) saturate(115%);
   box-shadow: 2px 2px 0 var(--shadow-soft);
   pointer-events: none;
 }
@@ -51,7 +50,6 @@
   border-radius: var(--radius-sm);
   font: 11px/1 var(--font-pixel);
   cursor: pointer;
-  backdrop-filter: blur(6px);
   box-shadow: none;
   transition: transform var(--dur-fast) ease, border-color var(--dur-fast) ease;
 }
