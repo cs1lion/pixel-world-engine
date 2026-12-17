@@ -67,9 +67,19 @@ function treeIdentityPlugin(): Plugin {
 export default defineConfig({
   base: './',
   plugins: [treeIdentityPlugin()],
+  // 依赖预构建只扫真正的入口页：Vite 默认会递归扫根目录下所有 *.html，
+  // 本地验收产物（tmp/verify* 等未跟踪目录）里有几十份 HTML 快照，会把
+  // optimizer 卡在 scanning dependencies...，连 /@vite/client 都迟迟不回。
+  optimizeDeps: {
+    entries: ['index.html'],
+  },
   server: {
     port: clientPort,
     strictPort: true,
+    // 验收产物目录只写不读，别让文件监听在它们上面空转（热更新只关心源码）。
+    watch: {
+      ignored: ['**/tmp/**', '**/dist/**'],
+    },
     // 前端吃 `/api/events`（只增日志）与 `/api/world/intent`（意图）。
     // 走代理而不是直连 127.0.0.1:8000：浏览器看到的是同一个 origin，
     // 页面上不必为本地开发开 CORS，部署时换个反代也一样。

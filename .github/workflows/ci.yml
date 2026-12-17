@@ -229,6 +229,15 @@ jobs:
           node-version: '22'
           cache: 'npm'
           cache-dependency-path: world-client/package-lock.json
+      # oracle 端到端（test:oracle-e2e）会自己起 python -m uvicorn 真服务。
+      - uses: actions/setup-python@v5
+        if: needs.changes.outputs.browser_changed == 'true' || needs.changes.outputs.workflow_changed == 'true'
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+          cache-dependency-path: server/requirements.txt
+      - run: pip install -r ../server/requirements.txt
+        if: needs.changes.outputs.browser_changed == 'true' || needs.changes.outputs.workflow_changed == 'true'
       - run: npm ci
         if: needs.changes.outputs.browser_changed == 'true' || needs.changes.outputs.workflow_changed == 'true'
       - run: npx playwright install --with-deps chromium
@@ -308,6 +317,9 @@ jobs:
               # 交互 L1/L2/L3：单击/长按/触屏/缩放/面板互斥/存档重开。
               # 需要 preview（5211）在跑，复用本 step 的 preview 进程；无后端依赖。
               npm run test:interact
+              # 神谕端到端：假模型 + 真 uvicorn 服务（8932）+ 独立 Vite dev（5291）+ 浏览器。
+              # 自起进程，不碰 5211 preview；仍复用本 job 装好的依赖与 Chromium。
+              npm run test:oracle-e2e
               ;;
           esac
         env:
