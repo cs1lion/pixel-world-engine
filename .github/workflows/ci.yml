@@ -29,7 +29,7 @@ jobs:
       browser_changed: ${{ steps.filter.outputs.browser_changed }}
       workflow_changed: ${{ steps.filter.outputs.workflow_changed }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - id: filter
@@ -73,7 +73,7 @@ jobs:
         working-directory: world-client
     steps:
       # red-first 要拿 base 提交建临时 worktree；默认浅克隆只有 1 个提交，取不到 base。
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
         if: needs.changes.outputs.client_changed == 'true' || needs.changes.outputs.workflow_changed == 'true'
@@ -219,7 +219,7 @@ jobs:
       matrix:
         lane: [phases, render-budget, light]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         if: needs.changes.outputs.browser_changed == 'true' || needs.changes.outputs.workflow_changed == 'true'
         with:
           fetch-depth: 0
@@ -348,7 +348,7 @@ jobs:
       contents: read
       pull-requests: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -391,7 +391,7 @@ jobs:
       run:
         working-directory: server
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         if: needs.changes.outputs.server_changed == 'true' || needs.changes.outputs.workflow_changed == 'true'
       - uses: actions/setup-python@v5
         if: needs.changes.outputs.server_changed == 'true' || needs.changes.outputs.workflow_changed == 'true'
