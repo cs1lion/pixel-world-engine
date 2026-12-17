@@ -7,7 +7,7 @@ import Phaser from 'phaser';
 import { TILE_PX } from '../world/setup.ts';
 import { cellPlaceId, footfallPlace, type FootfallDoor } from '../world/ambient.ts';
 import { drawGroundDecals, roofHeight } from '../render/decal.ts';
-import { SensorProbe } from '../ui/sensory-probe.ts';
+// SensorProbe 只在 ?debug=1 的调试桥里用，改为 registerCreatorDebugBridge 内动态加载；保留占位行不移动行号。
 import { createOracleBeamSpec, OracleBeamFx } from '../render/fx-layer.ts';
 import { ProceduralSfxEngine } from '../audio/sfx.ts';
 import { Simulation, type MiracleKind, type NewBuilding, type SimulationDeps } from '../world/simulation.ts';
@@ -1740,10 +1740,13 @@ export class SandboxScene extends Phaser.Scene {
   private async registerCreatorDebugBridge(simDeps: SimulationDeps): Promise<void> {
     const params = new URLSearchParams(window.location.search);
     if (params.get('debug') !== '1' && params.get('debug') !== '') return;
-    // 动态 import 有两个理由：① 调试桥不进生产主 bundle（只有 `?debug=1` 才加载）；
-    // ② 不在文件头加 import 行，ADR 与岸带设计里那些写死的 `SandboxScene.ts:NNN`
-    //    引用就不会因为这一笔位移。这个仓的行号引用是闸门查得到的，漂一格就红。
-    const { CreatorDebugBridge } = await import('../world/creator/debug-bridge.ts');
+    // 动态 import 有两个理由：① 调试桥与 SensoryProbe 不进生产主 bundle（只有
+    // `?debug=1` 才加载，也消除 debug-bridge「静态+动态重复导入」的构建告警）；
+    // ② 不在文件头加 import 行，ADR 与岸带设计里那些写死的行号引用不会位移。
+    const [{ CreatorDebugBridge }, { SensorProbe }] = await Promise.all([
+      import('../world/creator/debug-bridge.ts'),
+      import('../ui/sensory-probe.ts'),
+    ]);
     const parsedSeed = Number.parseInt(params.get('debugPinSeed') ?? '0', 10);
     const seed = Number.isFinite(parsedSeed) ? parsedSeed >>> 0 : 0;
 
