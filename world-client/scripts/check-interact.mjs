@@ -333,8 +333,16 @@ async function pickEmptyCell(page, margin = 12) {
     }
   }
   if (candidates.length === 0) throw new Error('屏幕上没有不被面板盖住的空格子');
+  // 只认真正点得到画布的格子：左上角 #village-hud 的头像按钮叠在画布上，
+  // 只按面板矩形避让会选中头像条下面的格子，点击被按钮吃掉（见 L1-11b / L2-1）。
+  const hitCanvas = await page.evaluate((points) => {
+    const canvas = document.querySelector('#app canvas') ?? document.querySelector('canvas');
+    return points.map(({ x, y }) => document.elementFromPoint(x, y) === canvas);
+  }, candidates.map(({ x, y }) => ({ x, y })));
+  const reachable = candidates.filter((_, index) => hitCanvas[index] === true);
+  if (reachable.length === 0) throw new Error('屏幕上没有被面板或 HUD 盖住、且点得到画布的空格子');
   // 取离镜头中心最近的一个，误差最小。
-  return candidates[0];
+  return reachable[0];
 }
 
 async function openStatusByClick(page, villager) {
@@ -388,6 +396,11 @@ async function pickUncoveredVillager(page, excludeIds, options = {}) {
       (rect) => x >= rect.left - margin && x <= rect.right + margin && y >= rect.top - margin && y <= rect.bottom + margin,
     );
     if (covered) continue;
+    const hitCanvas = await page.evaluate(([px, py]) => {
+      const canvas = document.querySelector('#app canvas') ?? document.querySelector('canvas');
+      return document.elementFromPoint(px, py) === canvas;
+    }, [x, y]);
+    if (!hitCanvas) continue;
     return { villager, x, y };
   }
   return null;

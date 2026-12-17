@@ -305,6 +305,9 @@ jobs:
               # 村民交互 EDD 主集：固定程序判别，逐条断言，有 fail 即 exit 1。
               # 数据集与备用集见 world-client/eval/interaction/；备用集合并前另跑。
               node scripts/eval-interaction.mjs --split main
+              # 交互 L1/L2/L3：单击/长按/触屏/缩放/面板互斥/存档重开。
+              # 需要 preview（5211）在跑，复用本 step 的 preview 进程；无后端依赖。
+              npm run test:interact
               ;;
           esac
         env:

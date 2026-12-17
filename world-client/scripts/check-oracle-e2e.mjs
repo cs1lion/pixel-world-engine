@@ -179,7 +179,10 @@ async function main() {
   await waitForHttp(`${API}/api/events?limit=1`, '服务进程起来');
   console.log(`  真服务  ${API}（事件库 ${eventDb}）`);
 
-  const vite = spawn(process.execPath, [join(CLIENT, 'node_modules', 'vite', 'bin', 'vite.js')], {
+  const vite = spawn(process.execPath, [
+    join(CLIENT, 'node_modules', 'vite', 'bin', 'vite.js'),
+    '--host', '127.0.0.1',
+  ], {
     cwd: CLIENT,
     env: {
       ...process.env,

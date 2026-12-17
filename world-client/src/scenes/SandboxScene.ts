@@ -470,6 +470,8 @@ export class SandboxScene extends Phaser.Scene {
   /** 右键或长按已经处理过这次按下，抬手时不要再开状态菜单。 */
   private suppressClickUp = false;
   private contextMenuListener: ((event: Event) => void) | null = null;
+  /** 布局/滚动变化后刷新 Phaser 的 canvasBounds，避免点击坐标整体偏移。 */
+  private scaleBoundsListener: (() => void) | null = null;
   private readonly villagerViews = new Map<string, VillagerView>();
   /** 脚下快捷条（P1）：点人弹出，与名字/气泡同挂 #world-overlay。 */
   private quickBar: QuickBarHandle | null = null;
@@ -1294,6 +1296,38 @@ export class SandboxScene extends Phaser.Scene {
     };
     this.game.canvas.addEventListener('contextmenu', this.contextMenuListener);
 
+    // Phaser 的 ScaleManager 在 boot / resize 时缓存 canvasBounds（页面坐标）。
+    // 画布上方有顶栏、提示条等 DOM；存档重开或布局/字体落定后画布位置会变，
+    // 而 window 不一定收到 resize。缓存一旧，点击坐标就整体偏移——表现为
+    // 点人/点楼全落空（复现：存档重开后点同一人打不开状态菜单，手动派发
+    // resize 让 Phaser 刷新 bounds 后才点得中）。
+    // 在捕获阶段先刷新：window 捕获监听先于 Phaser 的 canvas 监听执行，
+    // 同一次点击就能按新 bounds 换算 pointer.x / pointer.y。
+    // pointerup 也挂上：其他 DOM 收起/提示条消失若刚好发生在按下与抬手
+    // 之间，抬手事件会沿用旧 bounds，把本次点击算到隔壁格。
+    this.scaleBoundsListener = (): void => {
+      const scale = this.game.scale;
+      const rect = this.game.canvas.getBoundingClientRect();
+      const bounds = scale.canvasBounds;
+      const pageX = rect.left + (window.pageXOffset || 0);
+      const pageY = rect.top + (window.pageYOffset || 0);
+      // 仅 updateBounds 不够：Phaser 的 displayScale = baseSize / canvasBounds，
+      // 画布 CSS 尺寸变了但 displayScale 还是旧值时，按同样比例算出的 pointer
+      // 仍会偏。发现任何一项对不上就走完整的 refresh()（同时重算 bounds 与
+      // displayScale，并重新居中；scale mode 为 NONE，不会重设画布样式）。
+      const scaleStale =
+        Math.abs(scale.displayScale.x - scale.baseSize.width / rect.width) > 1e-6
+        || Math.abs(scale.displayScale.y - scale.baseSize.height / rect.height) > 1e-6;
+      const boundsStale = pageX !== bounds.x || pageY !== bounds.y
+        || rect.width !== bounds.width || rect.height !== bounds.height;
+      if (scaleStale || boundsStale) scale.refresh();
+    };
+    window.addEventListener('pointerdown', this.scaleBoundsListener, true);
+    window.addEventListener('pointerup', this.scaleBoundsListener, true);
+    window.addEventListener('resize', this.scaleBoundsListener);
+    window.addEventListener('scroll', this.scaleBoundsListener, true);
+    this.scaleBoundsListener();
+
     // Phaser 默认只分一个触屏 pointer，第二根手指落下根本没有对象接。
     // 捏合要两根，所以在这里补一个（`InputManager.addPointer` 的上限是 10，够用）。
     this.input.addPointer(1);
@@ -1967,6 +2001,13 @@ export class SandboxScene extends Phaser.Scene {
     if (this.contextMenuListener !== null) {
       this.game.canvas.removeEventListener('contextmenu', this.contextMenuListener);
       this.contextMenuListener = null;
+    }
+    if (this.scaleBoundsListener !== null) {
+      window.removeEventListener('pointerdown', this.scaleBoundsListener, true);
+      window.removeEventListener('pointerup', this.scaleBoundsListener, true);
+      window.removeEventListener('resize', this.scaleBoundsListener);
+      window.removeEventListener('scroll', this.scaleBoundsListener, true);
+      this.scaleBoundsListener = null;
     }
     this.feedClient?.stop();
     this.feedClient = null;
