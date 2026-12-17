@@ -12,6 +12,9 @@
 
 - [ ] `cd world-client && npm run check` →
 - [ ] `cd world-client && npm test` →
+- [ ] `cd world-client && npm run fixture:check` →
+- [ ] `cd world-client && npm run test:meta` →（改动 `scripts/` 或 `test/meta/` 时）
+- [ ] `cd world-client && npm run audit:docs` →
 - [ ] `cd world-client && npm run build` →
 - [ ] `node scripts/audit-palette.mjs --strict` →
 - [ ] `node scripts/audit-references.ts --strict` →

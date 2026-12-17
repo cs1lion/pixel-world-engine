@@ -7,7 +7,7 @@
 </p>
 
 # pixel-world-engine
-![TypeScript Phaser 4](//img.shields.io/badge/TypeScript-Phaser_4-blue) ![Backend FastAPI](//img.shields.io/badge/Backend-FastAPI-green) ![Tests 2787 Passing](//img.shields.io/badge/Tests-2787_Passing-brightgreen) ![v2 Renovated](//img.shields.io/badge/v2-Renovated-e3a13c) ![Final Mile](//img.shields.io/badge/Final_Mile-Phase_1--5-5e6f6c)
+[![ci](https://github.com/cs1lion/pixel-world-engine/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/cs1lion/pixel-world-engine/actions/workflows/ci.yml) ![TypeScript Phaser 4](https://img.shields.io/badge/TypeScript-Phaser_4-blue) ![Backend FastAPI](https://img.shields.io/badge/Backend-FastAPI-green) ![Tests 2787 Passing](https://img.shields.io/badge/Tests-2787_Passing-brightgreen) ![v2 Renovated](https://img.shields.io/badge/v2-Renovated-e3a13c) ![Final Mile](https://img.shields.io/badge/Final_Mile-Phase_1--5-5e6f6c)
 > 一个可换设定集的像素世界引擎：世界自己跑，LLM 只能输出白名单内的结构化命令去改变它。
 
 > **v2 翻新（2026-12-17）**：前端入口 / 样式 / 交互全部重做，服务端新增统一信封的 API v2，
