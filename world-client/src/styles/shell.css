@@ -276,12 +276,16 @@
 
 #stage-tools button:hover { color: var(--ink); background: var(--surface-sunken); }
 
+#stage-tools #workbench-toggle,
 #stage-tools #immersive-toggle {
   border-left: 1px solid var(--border-hair);
-  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
   color: var(--ink-soft);
 }
 
+#stage-tools #workbench-toggle { border-radius: 0; }
+#stage-tools #immersive-toggle { border-radius: 0 var(--radius-sm) var(--radius-sm) 0; }
+
+#stage-tools #workbench-toggle[aria-pressed='true'],
 #stage-tools #immersive-toggle[aria-pressed='true'] {
   color: var(--amber);
   background: var(--amber-wash);
@@ -833,3 +837,173 @@ body.immersive.chrome-awake #stage-tools {
 }
 body.immersive.chrome-awake #command-dock { transform: translate(-50%, 0); }
 body.immersive.chrome-awake #stage-tools { transform: translateX(-50%); }
+
+/* ── 观测工作台：可选左侧只读侧栏（默认收起；W / 底部「工作台」切换） ── */
+
+#workbench-rail {
+  position: fixed;
+  top: 72px;
+  left: 12px;
+  z-index: 48;
+  width: 230px;
+  max-height: calc(100vh - 88px);
+  display: flex;
+  flex-direction: column;
+  color: var(--ink);
+  background: var(--surface-solid);
+  border: 1px solid var(--border-soft);
+  border-top: 2px solid var(--amber-rim);
+  border-radius: var(--radius-md);
+  box-shadow:
+    5px 5px 0 var(--shadow-hard),
+    0 14px 32px var(--shadow-soft);
+  overflow: hidden;
+}
+
+#workbench-rail[hidden] { display: none; }
+
+@keyframes wb-rail-in {
+  from { opacity: 0; transform: translateX(-8px); }
+  to { opacity: 1; transform: none; }
+}
+
+body.workbench #workbench-rail { animation: wb-rail-in var(--dur-med) var(--ease-out); }
+
+.wb-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  background: var(--surface-raised);
+  border-bottom: 1px solid var(--border-hair);
+}
+
+.wb-title {
+  color: var(--amber);
+  font-family: var(--font-pixel);
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  white-space: nowrap;
+}
+
+#workbench-close {
+  padding: 2px 6px;
+  color: var(--ink-soft);
+  background: transparent;
+  border-color: var(--border-hair);
+  border-radius: var(--radius-sm);
+  font-size: 10px;
+}
+
+#workbench-close:hover {
+  color: var(--ink);
+  border-color: var(--amber-rim);
+  background: var(--amber-wash);
+}
+
+.wb-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  padding: 8px 10px 10px;
+  display: grid;
+  gap: 10px;
+  align-content: start;
+}
+
+.wb-summary {
+  padding: 6px 7px;
+  color: var(--ink-soft);
+  background: var(--surface-sunken);
+  border-left: 2px solid var(--amber);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  font-family: var(--font-pixel);
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.wb-sec h4 {
+  margin: 0 0 4px;
+  color: var(--dim);
+  font-family: var(--font-pixel);
+  font-size: 9px;
+  font-weight: 400;
+  letter-spacing: 0.16em;
+}
+
+.wb-list { display: grid; gap: 4px; }
+
+.wb-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+  padding: 5px 7px;
+  color: var(--ink);
+  background: var(--surface-sunken);
+  border: 1px solid var(--border-hair);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-body);
+  font-size: 11px;
+  line-height: 1.45;
+  text-align: left;
+  white-space: normal;
+}
+
+button.wb-row { cursor: pointer; }
+
+button.wb-row:hover {
+  border-color: var(--amber-rim);
+  background: var(--amber-wash);
+}
+
+.wb-row-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.wb-row-meta {
+  flex: 0 0 auto;
+  max-width: 52%;
+  color: var(--dim);
+  font-size: 10px;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.wb-row-pending { border-style: dashed; color: var(--dim); }
+
+.wb-row-status {
+  display: block;
+  padding: 2px 0 0;
+  color: var(--dim);
+  background: transparent;
+  border-color: transparent;
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.wb-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  padding-top: 2px;
+  border-top: 1px solid var(--border-hair);
+}
+
+.wb-links button { padding: 3px 8px; font-size: 10px; }
+
+@media (min-width: 1280px) {
+  body.workbench #stage,
+  body.workbench #command-dock { margin-left: 244px; }
+}
+
+body.immersive #workbench-rail {
+  opacity: 0;
+  pointer-events: none;
+}

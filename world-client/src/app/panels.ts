@@ -17,6 +17,8 @@ import { bindCameraBar, type CameraOracle } from '../ui/camera-bar.ts';
 import { bindVillagerPanel, type VillagerOracle } from '../ui/villager-panel.ts';
 import { bindVillageHud, type VillageHudOracle } from '../ui/village-hud.ts';
 import { bindDockPanel } from '../ui/dock-panel.ts';
+import { bindObsDrawer } from '../ui/obs-drawer.ts';
+import { bindWorkbenchRail, type WorkbenchOracle } from '../ui/workbench-rail.ts';
 import { bindStelePanel, type SteleOracle } from '../ui/stele-panel.ts';
 import { bindBuildingPanel, type BuildingOracle } from '../ui/building-panel.ts';
 import { createMemoryClient } from '../world/memory-client.ts';
@@ -85,6 +87,9 @@ export function bindPanels(wiring: PanelWiring): PanelHandles {
     toggleImmersive: () => {
       document.querySelector<HTMLButtonElement>('#immersive-toggle')?.click();
     },
+    toggleWorkbench: () => {
+      document.querySelector<HTMLButtonElement>('#workbench-toggle')?.click();
+    },
   };
 
   const palette = bindCommandPalette({
@@ -135,6 +140,10 @@ export function bindPanels(wiring: PanelWiring): PanelHandles {
   bindVillagerPanel(() => oracleAs<VillagerOracle>());
   bindVillageHud(() => oracleAs<VillageHudOracle>());
   bindDockPanel();
+  // 统一右侧观测抽屉：监听各面板 hidden，收敛为单一视图并提供标签切换。
+  bindObsDrawer();
+  // 可选左侧观测工作台：默认收起，只读快照 + 居民/任务快捷入口。
+  bindWorkbenchRail(() => oracleAs<WorkbenchOracle>());
   bindStelePanel(() => oracleAs<SteleOracle>());
   bindBuildingPanel(() => oracleAs<BuildingOracle>());
 

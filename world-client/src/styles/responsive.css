@@ -54,6 +54,15 @@
     z-index: 25;
     border-radius: var(--radius-sm);
   }
+
+  #workbench-rail {
+    top: auto;
+    left: 10px;
+    right: 10px;
+    bottom: 10px;
+    width: auto;
+    max-height: 54vh;
+  }
   .oracle { grid-template-columns: minmax(0, 1fr); padding: 10px 10px 8px; }
   .oracle-mark { display: none; }
   .oracle .row { grid-row: auto; grid-column: 1; flex-wrap: wrap; }
@@ -73,6 +82,16 @@
     left: 10px;
     right: 10px;
     width: auto;
+  }
+
+  /* 窄屏下观测抽屉改为底部抽屉，避免和贴底的神谕坞叠在一起。 */
+  #obs-drawer {
+    top: auto;
+    left: 10px;
+    right: 10px;
+    bottom: 10px;
+    width: auto;
+    max-height: min(66vh, calc(100vh - 168px));
   }
 
   .worldline-diff-columns { grid-template-columns: 1fr; }
