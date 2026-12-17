@@ -86,8 +86,13 @@ async function frameTiming(page) {
 /** vsync 60Hz 的名义间隔与容差：中位允许 ±1.5ms 抖动。 */
 const VSYNC_MS = 1000 / 60;
 const MEDIAN_TOLERANCE_MS = 1.5;
-/** 共享云 runner 无头软渲偶尔锁在 30Hz（2 × vsync = 33.33ms）；允许 60Hz/30Hz 宿主档位，掉档仍由 rhythmDelta 硬卡。 */
-const MAX_RUNNER_VSYNC_MS = VSYNC_MS * 2;
+/**
+ * 共享云 runner 无头软渲常见宿主档位：60Hz（16.67ms）、30Hz（33.33ms）；
+ * 四条浏览器 lane 并行时观测到整页锁在 20Hz（50.00ms，art=1 与 art=0 同档）。
+ * 绝对上限放到 3 × vsync 只兜「页面真正卡死」，表现层是否拖慢基线仍由
+ * 同轮 rhythmDelta 硬卡；绘制预算另由 check-render-budget 把关。
+ */
+const MAX_RUNNER_VSYNC_MS = VSYNC_MS * 3;
 
 async function run(art) {
   const page = await browser.newPage({ viewport: { width: 1010, height: 700 } });
