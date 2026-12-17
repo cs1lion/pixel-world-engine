@@ -209,6 +209,11 @@ const LAYER_IDS = new Set([
   'chronicle-back',
   'debug-toggle',
   'debug-close',
+  // v2 顶栏新控件：命令面板 / 观测手册 / 世界切换 / 全员大模型回执条。
+  'palette-open',
+  'help-open',
+  'world-switch-btn',
+  'llm-quick-trigger',
 ]);
 
 /** 条目行没有 id，按选择器认。选择器长这样：`button[data-chronicle-path="…"]`。 */
@@ -335,6 +340,27 @@ for (const world of WORLDS) {
   };
 
   /**
+   * 收起 v2 顶栏浮层：命令面板 / 观测手册 / 世界切换菜单 / 大模型回执条。
+   * 审计点开它们之后必须复原，否则下一颗按钮会被模态遮罩挡住报「点不动」。
+   */
+  const resetOverlays = async () => {
+    await page.evaluate(() => {
+      const palette = document.querySelector('#command-palette');
+      if (palette !== null && !palette.hidden) document.querySelector('[data-palette-close]')?.click();
+      const help = document.querySelector('#help-sheet');
+      if (help !== null && !help.hidden) document.querySelector('#help-close')?.click();
+      const menu = document.querySelector('#world-switch-menu');
+      if (menu !== null && !menu.hidden) document.querySelector('#world-switch-btn')?.click();
+      const toast = document.querySelector('#llm-live-toast');
+      if (toast !== null) {
+        toast.hidden = true;
+        toast.textContent = '';
+      }
+    });
+    await page.waitForTimeout(80);
+  };
+
+  /**
    * 此刻看得见的按钮，每颗带一个**稳定的**选择器。
    *
    * 不能靠下标：`paintWorldState` 每次 `onStatus` 都把缺口按钮删了重加，下标会漂。
@@ -346,7 +372,8 @@ for (const world of WORLDS) {
   const visibleButtons = () =>
     page.$$eval('button', (nodes) =>
       nodes
-        .filter((n) => n.checkVisibility({ checkVisibilityCSS: true }))
+        // 禁用按钮不是「按得动的按钮」：跟随默认禁用，日界对齐只在真实时钟模式启用。
+        .filter((n) => !n.disabled && n.checkVisibility({ checkVisibilityCSS: true }))
         .map((n) => {
           let selector = null;
           if (n.id !== '') selector = `#${n.id}`;
@@ -400,6 +427,11 @@ for (const world of WORLDS) {
       entries: document.querySelectorAll('.chronicle-row').length,
       reader: document.querySelector('#chronicle-reader')?.hidden ?? true,
       debug: document.querySelector('#debug-panel')?.hidden ?? true,
+      palette: document.querySelector('#command-palette')?.hidden ?? true,
+      help: document.querySelector('#help-sheet')?.hidden ?? true,
+      worldMenu: document.querySelector('#world-switch-menu')?.hidden ?? true,
+      llmToast: document.querySelector('#llm-live-toast')?.hidden ?? true,
+      dock: (() => { const f = (el) => [...(el?.classList ?? [])].filter((cn) => cn === 'dock-left' || cn === 'dock-right').join(','); return f(document.querySelector('#chronicle')) + '|' + f(document.body); })(),
     })`);
 
   /** 两块屏幕之间，哪一样翻了都算「说了话」。 */
@@ -412,7 +444,12 @@ for (const world of WORLDS) {
     after.heading !== before.heading ||
     after.entries !== before.entries ||
     after.reader !== before.reader ||
-    after.debug !== before.debug;
+    after.debug !== before.debug ||
+    after.palette !== before.palette ||
+    after.help !== before.help ||
+    after.worldMenu !== before.worldMenu ||
+    after.llmToast !== before.llmToast ||
+    after.dock !== before.dock;
 
   /**
    * 等到屏幕连读两次一样，或等满 `SETTLE_MS`。返回末一次的读数。
@@ -443,6 +480,8 @@ for (const world of WORLDS) {
 
   /** 审一颗按钮。抛出去由外层接（见那边关于「崩在半路上」的注释）。 */
   const auditButton = async (button) => {
+    // 上一颗（如 palette-open / help-open）留下的浮层先收掉，再调层。
+    await resetOverlays();
     // 只在某几种界面状态下看得见的按钮（抽屉里那几颗），先把界面调成那样再点——
     // 否则它会被前面调层时关掉的抽屉挡住，报成「藏起来了」，读起来像按钮坏了。
     await setLayers(button.states[button.states.length - 1]);
@@ -482,7 +521,7 @@ for (const world of WORLDS) {
     const visible = await page.evaluate(
       (selector) => {
         const node = document.querySelector(selector);
-        return node !== null && node.checkVisibility({ checkVisibilityCSS: true });
+        return node !== null && !node.disabled && node.checkVisibility({ checkVisibilityCSS: true });
       },
       button.selector,
     );
@@ -495,8 +534,23 @@ for (const world of WORLDS) {
     const fill = FILL_BEFORE.get(button.selector);
     if (fill !== undefined) await page.fill('#utterance', fill);
 
+    // 全员大模型按钮会打真实 /api/world/intent；审计只验「点下去有回执」，
+    // 给它一个本地桩响应，不把真实模型调用带进按钮巡检（也不花钱）。
+    const stubIntent = button.id === 'llm-quick-trigger';
+    const INTENT_GLOB = '**/api/world/intent';
+    if (stubIntent) {
+      await page.route(INTENT_GLOB, (route) => route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ reply: '（按钮审计桩）大模型已响应' }),
+      }));
+    }
     reloadsAtClick = reloads;
-    await page.click(button.selector, { timeout: 5000 });
+    try {
+      await page.click(button.selector, { timeout: 5000 });
+    } finally {
+      if (stubIntent) await page.unroute(INTENT_GLOB);
+    }
 
     // 早读一次：有的反馈是瞬态的。「重读」把标题翻成「镇志正在翻…」，本地
     // 取数几十毫秒就翻回来了——只读末态会一样都没看见，于是把一颗好按钮

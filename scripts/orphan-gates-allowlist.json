@@ -9,7 +9,7 @@
     "file:world-client/scripts/verify-ledger-selfcheck.ts",
     "file:world-client/scripts/verify-screens-diff-selfcheck.py"
   ],
-  "pendingCiBudget": 25,
+  "pendingCiBudget": 23,
   "manualBudget": 2,
   "reportBudget": 6,
   "obsoleteBudget": 1,
@@ -105,6 +105,15 @@
       "manual": 2,
       "report": 6,
       "obsolete": 1
+    },
+    {
+      "approved_at": "2026-12-17",
+      "approved_by": "owner",
+      "reason": "接线 test:buttons 进 browser-lanes(buttons)（临时 memory 拷贝 + uvicorn 后端）：npm 别名与 file 两条 allowlist 条目同时移出，pending-ci 25→23",
+      "pendingCi": 23,
+      "manual": 2,
+      "report": 6,
+      "obsolete": 1
     }
   ],
   "note": "分类规则（写死，不看印象，四类）：kind=pending-ci = 脚本有客观 pass/fail（失败会 exit 非 0），只缺环境（preview/浏览器/服务/CI 接线/预期失败步骤）；kind=manual = 有判据但需要人在场干预、无法无人值守（先 stash src/、一次性取证）；kind=report = 纯输出、没有可自动判定的红绿——它产出的读数和图只供人看或供别的工具消费，不是闸门，不设 exit 非 0；kind=obsolete = 判据已失效或冗余，应该删，单独计数并占用自己的预算。每个条目都必须存在，并且当前确实没有消费方；一旦接进 workflow 或被 import，本清单必须同一提交里删掉该条，否则 audit-orphan-gates 会红——这是设计，不是故障。四类条数必须分别等于 pendingCiBudget / manualBudget / reportBudget / obsoleteBudget（等值强制：不等即红，不是只打印）；任何预算变更都必须同一提交追加一条带 approved_at / approved_by / reason 的 budgetLedger 记录，末条四类计数必须与四个预算相等。report 条目在 docs/ORPHAN_GATES.md 里各有一行「为什么它不是闸门」。extraChecks 只负责命名豁免（声明它是检查，不按 check-*/audit-* 命名也算），entries 只负责孤儿豁免；接线后从 entries 删条但仍留在 extraChecks，检查总数不会因为接线反而变小。",
@@ -145,13 +154,6 @@
       "blockedBy": "CI 接线（preview + Playwright）；判据已在 reportReadings，只缺环境"
     },
     {
-      "id": "file:world-client/scripts/check-buttons.mjs",
-      "kind": "pending-ci",
-      "reason": "界面每个按钮点下去必须有回执（silence 检测）",
-      "acceptedBecause": "需 preview + Playwright；有 npm 入口但 CI 未调用",
-      "blockedBy": "preview + Playwright；按钮回执需要稳定的等待/超时判据"
-    },
-    {
       "id": "file:world-client/scripts/check-rain-pin.mjs",
       "kind": "report",
       "reason": "雨帧三跑与两条扰动的截图（只拍图，配对交给 screens-diff.py）",
@@ -178,13 +180,6 @@
       "reason": "npm 别名 → check-lamp-pool.mjs（reportReadings 给出 exitCode）",
       "acceptedBecause": "CI 未调用，且基线无消费方",
       "blockedBy": "CI 接线（preview + Playwright）；判据已在目标脚本，只缺环境"
-    },
-    {
-      "id": "npm:world-client#test:buttons",
-      "kind": "pending-ci",
-      "reason": "按钮回执验收入口，目标 check-buttons.mjs",
-      "acceptedBecause": "需 preview，CI 未调用",
-      "blockedBy": "目标 check-buttons.mjs 未接 CI（同上：等待判据）"
     },
     {
       "id": "file:world-client/scripts/check-creation.mjs",
