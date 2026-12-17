@@ -1,0 +1,76 @@
+{
+  "generatedAt": "2026-12-17T02:30:35.275Z",
+  "node": "v22.23.2",
+  "model": "save-schema-version-lifecycle(v1..v8)",
+  "states": 8,
+  "edges": [
+    "1->2",
+    "2->3",
+    "3->4",
+    "4->5",
+    "5->6",
+    "6->7",
+    "7->8"
+  ],
+  "perVersionReach": {
+    "1": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "2": [
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "3": [
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "4": [
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "5": [
+      5,
+      6,
+      7,
+      8
+    ],
+    "6": [
+      6,
+      7,
+      8
+    ],
+    "7": [
+      7,
+      8
+    ],
+    "8": [
+      8
+    ]
+  },
+  "invariants": {
+    "everyVersionReachesV8": true,
+    "acyclic": true,
+    "uniqueSuccessor": true,
+    "v8Absorbing": true,
+    "singlePathPerVersion": true
+  }
+}

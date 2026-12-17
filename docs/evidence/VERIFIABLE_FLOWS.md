@@ -401,7 +401,7 @@ node --import ./test/phaser-hooks.mjs --test --test-name-pattern "进屋即睡�
 
 **输入**：`world-client/src/world/fatigue.ts`、`homecoming.ts`、`simulation.ts` 的 `settleRestAt`；`docs/evidence/fatigue/`。
 
-**判据**：`NEEDS_FATIGUE_PER_DAY=1/2`、`NEEDS_SLEEP_DECAY_PER_DAY=4`、`NEEDS_SLEEP_THRESHOLD=0.8`、`NEEDS_WAKE_THRESHOLD=0`、跨阈 `1.6` 世界日、睡段 `0.2` 世界日（`fatigue.test.ts:84-89`）；`settleRestAt` 三个入口是 `enterHome`、黎明 `restGoal`、`wakeUp`，外加读档重锚 `simulation.ts:906`。三个新用例分别断言：进屋那一拍疲劳归零；默认大世界连跑两天 `crossings===0`、`spans.length===0`；同初始时刻两跑逐拍 pos/visible/疲劳/睡眠账逐字相同。`[证据]` `fatigue/readings.txt` 记 2026-11-05 的历史读数（跨阈 228,240,000 ms / 第 2.6417 天、睡段 4.85 h、差值 0.00 h、终局疲劳 0.1330/0.1344），不代表当前值；当前值跑本流程取。
+**判据**：`NEEDS_FATIGUE_PER_DAY=1/2`、`NEEDS_SLEEP_DECAY_PER_DAY=4`、`NEEDS_SLEEP_THRESHOLD=0.8`、`NEEDS_WAKE_THRESHOLD=0`、跨阈 `1.6` 世界日、睡段 `0.2` 世界日（`fatigue.test.ts:84-89`）；`settleRestAt` 三个入口是 `enterHome`、黎明 `restGoal`、`wakeUp`，外加读档重锚 `simulation.ts:1004`。三个新用例分别断言：进屋那一拍疲劳归零；默认大世界连跑两天 `crossings===0`、`spans.length===0`；同初始时刻两跑逐拍 pos/visible/疲劳/睡眠账逐字相同。`[证据]` `fatigue/readings.txt` 记 2026-11-05 的历史读数（跨阈 228,240,000 ms / 第 2.6417 天、睡段 4.85 h、差值 0.00 h、终局疲劳 0.1330/0.1344），不代表当前值；当前值跑本流程取。
 
 **反向用例**：`fatigue.test.ts:134` 在强制场景断言 `crossings===1`，并断言睡段 `|sleptMs - 0.2*DAY_MS| <= 4000`、就地睡标签、`rules.filter(r=>r==='sleep').length===1`、疲劳归零、`goalInterruptCount()===0`；而 `homecoming.test.ts` 新用例 2 断言默认世界 `crossings===0`。这就是「必须触发」与「必须不触发」的双向对照，不改阈值。
 

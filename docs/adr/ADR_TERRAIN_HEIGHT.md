@@ -64,7 +64,7 @@
 - `ADR_SAVE §1.2`：`cells` 不入档，读档时 `rebuildGridFromPlacements()` 按存档里的 `buildings` 逐栋重放。
 - 代码：`setup.ts:624-642`（grep `export function rebuildGridFromPlacements`），
   读档入口 `setup.ts:661-671`（`buildWorldFromSave`），
-  生产入口 `main.ts:82`（`buildWorldFromSave(save.world.buildings, pack.blueprints, LARGE_WORLD_SPEC, LARGE_ALTAR)`）。
+  生产入口 `app/world-factory.ts#buildWorldFor`（`buildWorldFromSave(save.world.buildings, pack.blueprints, LARGE_WORLD_SPEC, LARGE_ALTAR)`）。
 - 存档版本：`save.ts:38` `CURRENT_SCHEMA_VERSION = 8`（v7/v8 又各升了一版）；
   v5 冻结指纹 `save.ts:72`；v5 新增路径 `save.ts:280`（`world.memory`）；
   v5 允许路径全集 `save.ts:674-677`；迁移表 `save.ts:1569`；v4→v5 迁移 `save.ts:1699-1710`。
@@ -425,7 +425,7 @@ world.terrainEdits: readonly {
   **v5 样例与 `SCHEMA_V5_FINGERPRINT` 保留**，v5 的 `assertSaveV5`/允许路径集合保留。
 - `SAVE_V6_ADDED_PATHS = ['world.terrainEdits']`；`SAVE_V6_ALLOWED_PATHS` 基于 v5 集合追加。
 - `save-fingerprint.test.ts`：v1–v5 仍能迁移；v5 指纹不变；v6 样例与类型逐路径对齐。
-- `main.ts:82` / `buildWorldFromSave` / `rebuildGridFromPlacements` 增加 `edits` 参数；
+- `app/world-factory.ts#buildWorldFor` / `buildWorldFromSave` / `rebuildGridFromPlacements` 增加 `edits` 参数；
   `Simulation.fromSave` 不额外改（它的 grid 由 deps 传入）。
 - 旧档怎么读：`parseSaveText` 走 `migrateSave` 链（`ui/save-store.ts:135-174`），v1–v5 全部补空数组后可读。
   **注意**：底稿来自当前设定集，所以旧档会看到新的高地/水面；这是 `ADR_SAVE §1.2` 的既定语义（“地图永远由当前配置重算”）。

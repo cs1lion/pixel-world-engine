@@ -1,0 +1,541 @@
+/* ==========================================================================
+   侧栏与浮层：镇志 / 日历 / 村民 / 碑 / 楼 / 单位状态 / 调试面板 / 平行世界对照报
+   ========================================================================== */
+
+/* ── 通用面板表面：硬边 + 阶梯投影 + 顶边琥珀刻度 ─────────────────────── */
+
+#chronicle,
+#daycard,
+#villager-panel,
+#stele-panel,
+#building-panel,
+#debug-panel,
+#unit-status {
+  color: var(--ink);
+  background: var(--surface-glass);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-md);
+  backdrop-filter: blur(12px) saturate(115%);
+  box-shadow:
+    4px 4px 0 0 var(--shadow-hard),
+    0 14px 32px var(--shadow-soft),
+    inset 0 1px 0 color-mix(in srgb, var(--ink) 8%, transparent);
+  font-size: 12px;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+  overflow: auto;
+}
+
+#chronicle,
+#daycard,
+#villager-panel {
+  position: fixed;
+  top: 64px;
+  z-index: var(--z-drawer);
+  max-height: 72vh;
+  padding: 12px;
+  width: 340px;
+  max-width: calc(100vw - 20px);
+}
+
+#chronicle, #daycard { left: 10px; }
+#villager-panel { right: 10px; width: 310px; }
+
+#stele-panel {
+  position: fixed;
+  left: 10px;
+  bottom: 10px;
+  z-index: var(--z-drawer);
+  width: 330px;
+  max-width: calc(100vw - 20px);
+  max-height: 60vh;
+  padding: 12px;
+}
+
+#building-panel {
+  position: fixed;
+  right: 10px;
+  bottom: 10px;
+  z-index: var(--z-drawer);
+  width: 310px;
+  max-width: calc(100vw - 20px);
+  max-height: 60vh;
+  padding: 12px;
+}
+
+#unit-status {
+  position: fixed;
+  z-index: 40;
+  width: 268px;
+  max-width: calc(100vw - 24px);
+  padding: 9px 11px;
+  transform: translate(-50%, calc(-100% - 12px));
+  pointer-events: auto;
+}
+
+/* 面板标题行 */
+.panel-head,
+.chronicle-head,
+.daycard-head,
+.villager-head,
+.stele-head,
+.building-head,
+.unit-status-head,
+.dbg-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding-bottom: 7px;
+  margin-bottom: 6px;
+  border-bottom: 1px solid var(--border-hair);
+}
+
+.chronicle-head strong,
+.daycard-head strong,
+.villager-head strong,
+.stele-head strong,
+.building-head strong,
+.unit-status-head strong,
+.dbg-head strong {
+  color: var(--amber);
+  font-family: var(--font-pixel);
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: 0.12em;
+}
+
+.chronicle-actions,
+.daycard-actions,
+.villager-head button,
+.stele-head button,
+.building-head button,
+.unit-status-head button,
+.dbg-head button { font-size: 11px; padding: 3px 7px; }
+
+.chronicle-actions,
+.daycard-actions { display: flex; gap: 4px; flex-wrap: wrap; }
+.chronicle-actions button[hidden] { display: none; }
+
+/* ── 镇志 ─────────────────────────────────────────────────────────────── */
+
+.chronicle-pane[hidden] { display: none; }
+
+#chronicle .chronicle-row {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  margin-top: 6px;
+  padding: 7px 9px;
+  text-align: left;
+  white-space: normal;
+  background: var(--surface-sunken);
+  border: 1px solid transparent;
+  border-left: 2px solid var(--border-hair);
+  border-radius: var(--radius-sm);
+}
+
+#chronicle .chronicle-row:hover {
+  background: var(--surface-raised);
+  border-color: var(--border-hair);
+  border-left-color: var(--amber);
+}
+
+#chronicle .chronicle-row-meta { color: var(--dim); font-size: 10px; font-family: var(--font-pixel); letter-spacing: 0.04em; }
+#chronicle .chronicle-row-title { color: var(--ink); font-size: 12px; }
+#chronicle .chronicle-row-summary { color: var(--dim); font-size: 11px; }
+#chronicle .chronicle-empty { color: var(--dim); margin: 10px 2px; }
+
+#chronicle-reader-title {
+  margin: 10px 0 2px;
+  color: var(--ink);
+  font-family: var(--font-pixel);
+  font-size: 13px;
+  font-weight: 400;
+}
+#chronicle-reader-subtitle { margin: 0 0 8px; color: var(--dim); font-size: 11px; }
+#chronicle-reader-body { color: var(--ink); font-size: 12px; }
+#chronicle-reader-body .chronicle-heading {
+  margin: 12px 0 4px;
+  color: var(--amber);
+  font-family: var(--font-pixel);
+  font-size: 12px;
+  font-weight: 400;
+}
+#chronicle-reader-body .chronicle-paragraph { margin: 6px 0; }
+#chronicle-reader-body .chronicle-item { margin: 2px 0; }
+#chronicle-reader-body .chronicle-quote {
+  margin: 6px 0;
+  padding-left: 9px;
+  border-left: 2px solid var(--amber);
+  color: var(--dim);
+}
+#chronicle-reader-body .chronicle-field {
+  display: flex;
+  gap: 6px;
+  justify-content: space-between;
+  font-size: 10px;
+  color: var(--dim);
+}
+#chronicle-reader-body .chronicle-field-key { color: var(--dim); }
+
+/* 镇志停靠：贴边后占一整列，拖边调宽，body 上的类让 #stage 让位 */
+#chronicle.docked { top: 0; bottom: 0; max-height: none; border-radius: 0; }
+#chronicle.dock-left { left: 0; width: var(--dock-w, 340px); border-radius: 0; }
+#chronicle.dock-right { right: 0; left: auto; width: var(--dock-w, 340px); border-radius: 0; }
+.dock-resizer { position: absolute; top: 0; bottom: 0; width: 6px; cursor: col-resize; }
+#chronicle.dock-left .dock-resizer { right: -3px; }
+#chronicle.dock-right .dock-resizer { left: -3px; }
+body.dock-left #stage { margin-left: var(--dock-w, 340px); }
+body.dock-right #stage { margin-right: var(--dock-w, 340px); }
+
+/* ── 日历 / 命运分叉沙盘 ──────────────────────────────────────────────── */
+
+#daycard { width: 380px; }
+
+#daycard .daycard-actions button[aria-pressed='true'] {
+  border-color: var(--amber);
+  color: var(--amber);
+  background: var(--amber-wash);
+}
+
+#daycard .daycard-note { margin: 8px 0 4px; color: var(--dim); font-size: 10px; }
+#daycard .daycard-note.bad { color: var(--warn); }
+#daycard .daycard-note-rewind { margin-top: 3px; color: var(--amber); font-size: 10px; }
+
+#daycard .daycard-rewind-open,
+#daycard .daycard-rewind-confirm,
+#daycard .daycard-rewind-cancel {
+  margin: 3px 4px 0 0;
+  padding: 2px 7px;
+  font-size: 10px;
+  color: var(--dim);
+  background: transparent;
+  border: 1px solid var(--border-hair);
+  border-radius: var(--radius-sm);
+}
+#daycard .daycard-rewind-confirm { border-color: var(--amber); color: var(--amber); }
+#daycard .daycard-rewind-open:hover,
+#daycard .daycard-rewind-cancel:hover { color: var(--ink); }
+
+#daycard .daycard-week {
+  margin: 12px 0 4px;
+  padding-left: 8px;
+  border-left: 2px solid var(--amber);
+  color: var(--ink);
+  font-family: var(--font-pixel);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+}
+#daycard .daycard-week-bad { color: var(--warn); border-left-color: var(--warn); }
+
+#daycard .daycard-row {
+  display: grid;
+  gap: 2px;
+  margin-top: 5px;
+  padding: 6px 8px;
+  background: var(--surface-sunken);
+  border: 1px solid transparent;
+  border-left: 2px solid var(--border-hair);
+  border-radius: var(--radius-sm);
+}
+#daycard .daycard-row-tense { border-left-color: var(--amber); }
+#daycard .daycard-row-line { color: var(--ink); font-size: 12px; }
+#daycard .daycard-row-what { color: var(--dim); font-size: 11px; }
+#daycard .daycard-row-bytes { color: var(--dim); font-size: 9px; text-align: right; font-family: var(--font-pixel); }
+
+#daycard .daycard-row-line .art-emote {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  margin-left: 4px;
+  vertical-align: -3px;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+#daycard .daycard-week .art-plate {
+  display: inline-block;
+  width: 28px;
+  height: 20px;
+  margin-left: 6px;
+  vertical-align: -5px;
+  object-fit: cover;
+  image-rendering: pixelated;
+}
+
+.daycard-worldline-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--border-hair);
+}
+
+.daycard-branch-btn,
+.daycard-fastforward-btn,
+.daycard-diff-toggle-btn {
+  padding: 4px 10px;
+  color: var(--ink);
+  background: var(--surface-sunken);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-pixel);
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.daycard-branch-btn.is-active {
+  color: var(--amber);
+  border-color: var(--amber);
+  background: var(--amber-wash);
+}
+
+.daycard-fastforward-btn {
+  color: var(--ink);
+  border-color: var(--amber-rim);
+  background: var(--amber-wash);
+}
+
+.daycard-branch-btn:hover:not(:disabled),
+.daycard-fastforward-btn:hover,
+.daycard-diff-toggle-btn:hover { border-color: var(--amber); }
+
+.daycard-turnpoints {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-left: 6px;
+  vertical-align: middle;
+}
+
+.daycard-turnpoint-badge {
+  padding: 1px 7px;
+  border: 1px solid var(--amber-rim);
+  border-radius: var(--radius-pill);
+  background: var(--amber-wash);
+  color: var(--amber);
+  font-family: var(--font-pixel);
+  font-size: 10px;
+  line-height: 1.3;
+}
+
+.daycard-worldline-diff-host { margin-top: 10px; }
+
+/* ── 平行世界对照报 ───────────────────────────────────────────────────── */
+
+.worldline-diff-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  background: var(--surface-solid);
+  border: 1px solid var(--border-soft);
+  border-top: 2px solid var(--amber);
+  border-radius: var(--radius-sm);
+  box-shadow: 4px 4px 0 var(--shadow-hard);
+}
+
+.worldline-diff-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--border-hair);
+}
+.worldline-diff-header h3 { margin: 0; color: var(--ink); font-family: var(--font-pixel); font-size: 13px; }
+.worldline-diff-proof {
+  padding: 2px 8px;
+  color: var(--amber);
+  border: 1px solid var(--amber-rim);
+  border-radius: var(--radius-pill);
+  font-size: 10px;
+  white-space: nowrap;
+}
+.worldline-diff-meta { color: var(--dim); font-size: 11px; }
+.worldline-diff-columns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.worldline-diff-col {
+  padding: 8px;
+  color: var(--ink);
+  background: var(--surface-sunken);
+  border: 1px solid var(--border-hair);
+  border-radius: var(--radius-sm);
+  font-size: 11px;
+}
+.worldline-diff-col-a { border-top: 2px solid var(--line); }
+.worldline-diff-col-b { border-top: 2px solid var(--amber); }
+.worldline-diff-metrics { display: flex; flex-wrap: wrap; gap: 6px; }
+.worldline-diff-metric {
+  padding: 2px 8px;
+  color: var(--ink);
+  background: var(--surface-sunken);
+  border: 1px solid var(--border-hair);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-pixel);
+  font-size: 11px;
+}
+.worldline-diff-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-top: 6px;
+  border-top: 1px dashed var(--border-hair);
+}
+.worldline-diff-actions button {
+  padding: 4px 10px;
+  color: var(--ink);
+  background: var(--surface-sunken);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-pixel);
+  font-size: 11px;
+}
+.worldline-diff-actions button:hover { border-color: var(--amber); color: var(--amber); }
+
+/* ── 村民面板 ─────────────────────────────────────────────────────────── */
+
+#villager-panel .villager-head .art-badge {
+  flex: 0 0 24px;
+  width: 24px;
+  height: 24px;
+  margin-right: 4px;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+#villager-panel-body .art-emote {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  margin-left: 4px;
+  vertical-align: -2px;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+#villager-panel-body blockquote {
+  margin: 8px 0;
+  padding-left: 9px;
+  border-left: 2px solid var(--border-hair);
+  color: var(--ink);
+}
+#villager-panel-body .villager-when { display: block; margin-top: 2px; color: var(--dim); font-size: 10px; }
+#villager-panel-body .villager-empty { color: var(--dim); margin: 10px 2px; }
+
+#villager-panel-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border-hair);
+}
+#villager-panel-actions .villager-action { display: inline-flex; align-items: center; gap: 4px; }
+#villager-panel-actions .art-action-icon {
+  width: 14px;
+  height: 14px;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+
+/* ── 碑 ───────────────────────────────────────────────────────────────── */
+
+#stele-panel-body blockquote {
+  margin: 8px 0;
+  padding-left: 9px;
+  border-left: 2px solid var(--border-hair);
+  color: var(--ink);
+}
+#stele-panel-body blockquote p { margin: 0; }
+#stele-panel-body .stele-when { display: block; margin-top: 2px; color: var(--dim); font-size: 10px; }
+#stele-panel-body .stele-empty { color: var(--dim); margin: 10px 2px; }
+#stele-panel-body .stele-more { margin: 10px 2px 2px; color: var(--dim); font-size: 10px; }
+
+/* ── 楼 ───────────────────────────────────────────────────────────────── */
+
+#building-panel-body p { margin: 6px 0; }
+#building-panel-body .building-task { color: var(--ink); }
+#building-panel-body .building-state,
+#building-panel-body .building-trace,
+#building-panel-body .building-history { color: var(--dim); font-size: 11px; }
+#building-panel-body .building-landing {
+  color: var(--dim);
+  font-size: 11px;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+#building-panel-body .building-state .art-state-icon {
+  display: inline-block;
+  width: 20px;
+  height: 20px;
+  margin-right: 4px;
+  vertical-align: -6px;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+#building-panel-body .building-trace-list {
+  margin: 0 0 6px;
+  padding-left: 16px;
+  color: var(--dim);
+  font-size: 11px;
+}
+
+/* ── 单位状态 ─────────────────────────────────────────────────────────── */
+
+#unit-status-title { color: var(--amber); font-family: var(--font-pixel); }
+#unit-status-subtitle { flex: 1 1 auto; color: var(--dim); font-size: 11px; }
+.unit-status-row { display: flex; gap: 8px; align-items: baseline; }
+.unit-status-key { color: var(--dim); white-space: nowrap; }
+.unit-status-value { flex: 1 1 auto; }
+.unit-status-today {
+  margin-top: 6px;
+  padding-top: 5px;
+  border-top: 1px solid var(--border-hair);
+  color: var(--dim);
+}
+.unit-status-today > summary { cursor: pointer; color: var(--amber); }
+.unit-status-today-item { margin-top: 3px; padding-left: 8px; }
+.unit-status-today-item > summary { cursor: pointer; }
+.unit-status-today-detail { padding-left: 8px; color: var(--dim); font-size: 11px; }
+#unit-status .unit-status-placeholder {
+  margin-top: 6px;
+  padding-top: 5px;
+  border-top: 1px solid var(--border-hair);
+  color: var(--dim);
+  cursor: not-allowed;
+}
+
+/* ── 调试面板 ─────────────────────────────────────────────────────────── */
+
+#debug-toggle { position: fixed; top: 10px; right: 10px; z-index: var(--z-drawer); }
+
+#debug-panel {
+  position: fixed;
+  top: 56px;
+  right: 10px;
+  z-index: var(--z-drawer);
+  width: 370px;
+  max-width: calc(100vw - 20px);
+  max-height: 72vh;
+  padding: 12px;
+  font-size: 11px;
+  line-height: 1.55;
+}
+
+.dbg-head label { display: inline-flex; gap: 4px; align-items: center; color: var(--dim); }
+.dbg-head select { font-size: 11px; padding: 3px 6px; }
+#debug-pause { flex: 0 0 auto; width: auto; }
+#debug-stats { color: var(--dim); margin: 6px 0; }
+.dbg-section h3 { margin: 10px 0 4px; font-size: 11px; color: var(--amber); font-family: var(--font-pixel); font-weight: 400; }
+.dbg-row {
+  display: flex;
+  gap: 6px;
+  justify-content: space-between;
+  padding: 2px 0;
+  border-bottom: 1px dotted var(--border-hair);
+}
+.dbg-key { color: var(--dim); flex: 0 1 auto; max-width: 46%; }
+.dbg-val { text-align: right; min-width: 0; overflow-wrap: anywhere; }
+.dbg-inject { margin-top: 10px; color: var(--dim); }
+.dbg-inject button { display: block; margin-top: 4px; font-size: 11px; }

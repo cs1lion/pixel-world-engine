@@ -25,7 +25,8 @@
  *   3. 来源：世界 = ?art=0 兜底渲染路径（src/main.ts、src/render/ 递归但排除
  *            src/render/art1/、src/render/fx-ambient/、src/scenes/*.ts，含 palette.ts 的 token 定义）、
  *            src/world/prefabs.json 的 palette 槽位；
- *            UI   = index.html 的 <style>（CSS 变量与字面量）、src/ui/*.ts 的内联颜色；
+ *            UI   = src/styles/*.css（CSS 变量与字面量；v2 起样式搬出 index.html）、
+ *                   index.html 里若仍有 <style> 也扫、src/ui/*.ts 的内联颜色；
  *   4. 除 0xRRGGBB 外，Phaser 文本颜色以 '#rrggbb' 字符串出现，同样计入（否则会漏 5 个画布文字色）；
  *   5. alpha/透明度不单独算颜色；rgba() 只取 RGB 三分量归一为 #rrggbb。
  *
@@ -82,17 +83,20 @@ const PROPOSED_WORLD = [
   { hex: '#5a463e', role: '炭黑（暗瓦、烟囱、铁器）' },
 ];
 
-/** 提案：9 色 UI 调色板（2026-11-05 由 8 位扩到 9 位，第九位只给结构边框）。 */
+/**
+ * 提案：9 色 UI 调色板 v2（2026-12-17 视觉翻新后的深潮汐色系）。
+ * 源色仍只定义在 `src/styles/tokens.css`，其余样式文件一律 color-mix() 派生。
+ */
 const PROPOSED_UI = [
-  { hex: '#e8e2d2', role: '纸面/深底亮文字' },
-  { hex: '#24211b', role: '纸上墨字' },
-  { hex: '#8e968c', role: '次要文字（深底）' },
-  { hex: '#171b18', role: '面板底' },
-  { hex: '#666a62', role: '结构边框（对页面底 3.49:1、对面板 3.15:1）' },
-  { hex: '#2b322c', role: '面板内部细线/点线（不承担 3:1）' },
+  { hex: '#f4ecd8', role: '纸面/深底亮文字' },
+  { hex: '#1d1a14', role: '纸上墨字' },
+  { hex: '#9aa69c', role: '次要文字（深底）' },
+  { hex: '#12181a', role: '面板底' },
+  { hex: '#5e6f6c', role: '结构边框' },
+  { hex: '#263330', role: '面板内部细线/点线（不承担 3:1）' },
   { hex: '#e3a13c', role: '强调/焦点（与琥珀同值）' },
-  { hex: '#0c0f0d', role: '页面底/投影' },
-  { hex: '#c8876a', role: '警告/错误' },
+  { hex: '#070b0c', role: '页面底/投影' },
+  { hex: '#d97757', role: '警告/错误' },
 ];
 
 const PROPOSED_WORLD_HEX = PROPOSED_WORLD.map((item) => item.hex);
@@ -154,6 +158,8 @@ const WORLD_FILES = [
 const UI_TS_FILES = listFiles('src/ui', '.ts');
 const PREFABS_FILE = 'src/world/prefabs.json';
 const HTML_FILE = 'index.html';
+/** v2：UI 样式全部搬出 index.html，按模块拆在 src/styles/ 下。 */
+const UI_CSS_FILES = listFiles('src/styles', '.css');
 const PALETTE_FILE = 'src/world/palette-data.ts';
 
 // ---------------------------------------------------------------- color utils
@@ -424,14 +430,23 @@ function scanPrefabSites(worldTokens) {
   return sites;
 }
 
-/** 返回 index.html `<style>` 的 {line,text}；行号保留原文件行号。 */
+/**
+ * 返回 UI 样式的 {file,line,text}：v2 起样式按模块拆在 `src/styles/*.css`，
+ * 逐文件扫描（保留各文件自己的行号）；index.html 里若仍有 `<style>` 也照扫。
+ */
 function readStyleLines() {
-  const lines = read(HTML_FILE).split('\n');
   const out = [];
+  for (const file of UI_CSS_FILES) {
+    const lines = read(file).split('\n');
+    for (const [index, line] of lines.entries()) {
+      out.push({ file, line: index + 1, text: line.replace(/\/\*[\s\S]*?\*\//g, ' ') });
+    }
+  }
+  const htmlLines = read(HTML_FILE).split('\n');
   let inStyle = false;
-  for (const [index, line] of lines.entries()) {
+  for (const [index, line] of htmlLines.entries()) {
     if (!inStyle && /<style[^>]*>/.test(line)) inStyle = true;
-    if (inStyle) out.push({ line: index + 1, text: line.replace(/\/\*[\s\S]*?\*\//g, ' ') });
+    if (inStyle) out.push({ file: HTML_FILE, line: index + 1, text: line.replace(/\/\*[\s\S]*?\*\//g, ' ') });
     if (inStyle && /<\/style>/.test(line)) inStyle = false;
   }
   return out;
@@ -448,13 +463,13 @@ function scanUiCss() {
       if (match === null) break;
       const hex = parseColorValue(match[2]);
       if (hex === null) continue;
-      defs.push({ hex, name: `--${match[1]}`, file: HTML_FILE, line: item.line });
+      defs.push({ hex, name: `--${match[1]}`, file: item.file, line: item.line });
       vars.set(match[1], hex);
     }
   }
   const refs = [];
   for (const item of styles) {
-    const literalSites = scanCssColorSites(item.text, HTML_FILE, item.line - 1);
+    const literalSites = scanCssColorSites(item.text, item.file, item.line - 1);
     for (const site of literalSites) refs.push({ ...site, kind: 'literal' });
     const useRegex = new RegExp(CSS_VAR_USE_RE.source, CSS_VAR_USE_RE.flags);
     for (;;) {
@@ -462,10 +477,10 @@ function scanUiCss() {
       if (match === null) break;
       const hex = vars.get(match[1]);
       if (hex === undefined) continue;
-      refs.push({ hex, varName: `--${match[1]}`, file: HTML_FILE, line: item.line, alpha: null, kind: 'css-var-use' });
+      refs.push({ hex, varName: `--${match[1]}`, file: item.file, line: item.line, alpha: null, kind: 'css-var-use' });
     }
   }
-  // 样式块外的内联 style=""（当前没有，保留扫描口）。
+  // index.html 的内联 style=""（当前没有，保留扫描口）。
   for (const [index, line] of read(HTML_FILE).split('\n').entries()) {
     if (!/style\s*=/.test(line)) continue;
     for (const site of scanCssColorSites(line, HTML_FILE, index)) refs.push({ ...site, kind: 'literal' });
@@ -634,7 +649,7 @@ function fileLiteralStats() {  const rows = [];
     }
   }
   rows.push({
-    file: `${HTML_FILE} (style)`,
+    file: 'src/styles/*.css',
     layer: 'ui',
     kind: 'CSS 字面量/变量（含 var 定义）',
     occurrences: uiSites.length,

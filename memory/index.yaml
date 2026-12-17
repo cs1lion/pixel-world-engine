@@ -13,6 +13,6 @@
   新增每日快照后需人工核对或补写入方。
 - `characters`：已经有档案的角色名。同样没有自动写入方，按 `characters/` 目录核对。
 
-last_event_seq: 1
+last_event_seq: 4
 days: [0, 1]
 characters: [莞尔]

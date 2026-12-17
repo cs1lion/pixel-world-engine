@@ -1,0 +1,80 @@
+/* ==========================================================================
+   PIXEL WORLD ENGINE v2 · 设计令牌
+   --------------------------------------------------------------------------
+   调色板纪律：整套界面只有下面 9 个“源色”。所有更亮的边、更暗的底、悬停
+   与投影都必须用 color-mix() 从这 9 个变量派生，禁止出现第二个色值字面量。
+   UI 9 色与世界 24 色只共享 --amber（与世界琥珀同值）。
+   ========================================================================== */
+
+@font-face {
+  font-family: "Fusion Pixel";
+  src: url("/fonts/fusion-pixel-12px-monospaced-zh_hans.otf.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: dark;
+
+  /* ── UI 9 色（硬预算） ─────────────────────────────────────────────── */
+  --ink: #f4ecd8;          /* U1 纸面 / 主文字 */
+  --paper-ink: #1d1a14;    /* U2 纸上墨字 */
+  --dim: #9aa69c;          /* U3 次要文字 */
+  --panel: #12181a;        /* U4 面板底 */
+  --line: #5e6f6c;         /* U5 结构边框 */
+  --line-faint: #263330;   /* U5b 面板内部细线 / 点线 */
+  --amber: #e3a13c;        /* U6 焦点琥珀（与世界共享） */
+  --base: #070b0c;         /* U7 页面底 / 最深投影 */
+  --warn: #d97757;         /* U8 警告 / 错误 */
+
+  /* ── 派生表面（只从上面 9 色混出） ────────────────────────────────── */
+  --surface-glass: color-mix(in srgb, var(--panel) 86%, transparent);
+  --surface-solid: color-mix(in srgb, var(--panel) 94%, var(--base));
+  --surface-raised: color-mix(in srgb, var(--panel) 82%, var(--line) 18%);
+  --surface-sunken: color-mix(in srgb, var(--base) 62%, var(--panel));
+  --border-soft: color-mix(in srgb, var(--line) 58%, transparent);
+  --border-hair: color-mix(in srgb, var(--line) 34%, transparent);
+  --ink-soft: color-mix(in srgb, var(--ink) 82%, transparent);
+  --amber-wash: color-mix(in srgb, var(--amber) 14%, transparent);
+  --amber-rim: color-mix(in srgb, var(--amber) 55%, var(--line));
+  --warn-wash: color-mix(in srgb, var(--warn) 16%, transparent);
+  --paper-rule: color-mix(in srgb, var(--paper-ink) 26%, transparent);
+  --paper-soft: color-mix(in srgb, var(--paper-ink) 62%, transparent);
+  --shadow-hard: color-mix(in srgb, var(--base) 72%, transparent);
+  --shadow-soft: color-mix(in srgb, var(--base) 52%, transparent);
+  --grid-dot: color-mix(in srgb, var(--line) 18%, transparent);
+
+  /* ── 字体 ─────────────────────────────────────────────────────────── */
+  --font-pixel: "Fusion Pixel", ui-monospace, "Cascadia Mono", "Noto Sans Mono CJK SC", monospace;
+  --font-body: "Noto Sans SC", "PingFang SC", "HarmonyOS Sans SC", "Microsoft YaHei", system-ui, sans-serif;
+  --font-serif: "Noto Serif SC", "Songti SC", "STSong", "SimSun", serif;
+
+  /* ── 节奏 ─────────────────────────────────────────────────────────── */
+  --col: 960px;            /* 主列宽：与 30×20 格 @2x 画布同宽 */
+  --gap-1: 4px;
+  --gap-2: 8px;
+  --gap-3: 12px;
+  --gap-4: 16px;
+  --gap-5: 24px;
+  --radius-sm: 2px;
+  --radius-md: 4px;
+  --radius-pill: 999px;
+
+  /* ── 层级 ─────────────────────────────────────────────────────────── */
+  --z-hud: 5;
+  --z-overlay: 7;
+  --z-drawer: 50;
+  --z-toast: 60;
+  --z-modal: 80;
+  --z-skip: 100;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+  }
+}

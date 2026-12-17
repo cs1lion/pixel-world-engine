@@ -32,6 +32,12 @@ export class FakeElement {
   append(...nodes: FakeElement[]): void {
     this.children.push(...nodes);
   }
+  prepend(...nodes: FakeElement[]): void {
+    this.children.unshift(...nodes);
+  }
+  get lastElementChild(): FakeElement | null {
+    return this.children.length === 0 ? null : this.children[this.children.length - 1]!;
+  }
   appendChild(node: FakeElement): FakeElement {
     this.children.push(node);
     return node;

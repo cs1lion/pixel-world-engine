@@ -54,7 +54,7 @@
  *   DEFAULT_ASSISTANT_NAME]` 两条兜底（`simulation.ts` 的 `const names =
  *   deps.villagerNames` 那一行，`defaultWorldVillagerCount()` 现场读它）。
  * - 楼九栋：`pack.ts` 的 `placements` 九条（六栋旧铺子 + 三栋接活的新楼）。
- *   默认世界那边是十一栋（`src/main.ts:48` 走 `buildLargeWorld`，
+ *   默认世界那边是十一栋（`src/app/world-factory.ts#buildWorldFor` 走 `buildLargeWorld`，
  *   `test/large-world.test.ts:144` 钉住 11）。
  *
  * **加人或减人都会让下面的分母变**：`coverage_curve` 的分母、`legendHolders` 的
@@ -119,7 +119,7 @@ const ALL_HOLDERS: readonly string[] = [...VILLAGERS, ...BUILDING_IDS];
 /**
  * 默认世界（不走设定集）会有几个村民。
  *
- * 从 `simulation.ts:986` 那一行读，不重抄：那个兜底数组的字面量一改，
+ * 从 `simulation.ts:560` 那一行读，不重抄：那个兜底数组的字面量一改，
  * 这里必须跟着改，否则这条钉的是一个已经不属于代码的数。
  */
 function defaultWorldVillagerCount(): number {

@@ -135,7 +135,8 @@ _INTENT_SCHEMA = CLIENT_SRC / "world" / "intent-schema.ts"
 _TYPES = CLIENT_SRC / "world" / "types.ts"
 _SAVE = CLIENT_SRC / "world" / "save.ts"
 _ORACLE_MIRACLE = CLIENT_SRC / "world" / "oracle-miracle.ts"
-_SIMULATION = CLIENT_SRC / "world" / "simulation.ts"
+#: v2 起 `MiracleKind` 等契约类型从 simulation.ts 抽到 simulation-types.ts（simulation.ts re-export）。
+_SIMULATION_TYPES = CLIENT_SRC / "world" / "simulation-types.ts"
 _WORLD_CHANGES = CLIENT_SRC / "world" / "world-changes.ts"
 _GATE = CLIENT_SRC / "world" / "gate.ts"
 _TIDE = CLIENT_SRC / "world" / "tide.ts"
@@ -281,7 +282,7 @@ _GUARDED: dict[str, tuple[set[str], ...]] = {
     "神迹（意图）": (
         set(INTENT_MIRACLES),
         type_union(_ORACLE_MIRACLE, "MiracleKind"),
-        type_union(_SIMULATION, "MiracleKind"),
+        type_union(_SIMULATION_TYPES, "MiracleKind"),
         const_list(_INTENT_SCHEMA, "MIRACLES"),
     ),
     "神迹（事件）": (set(EVENT_MIRACLES), _quoted(field_type(_WORLD_CHANGES, "miracle"))),

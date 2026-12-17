@@ -1,0 +1,12 @@
+/* PIXEL WORLD ENGINE v2 · 样式入口
+   --------------------------------------------------------------------------
+   加载顺序即层叠顺序：令牌 → 基础 → 骨架 → 画布 HUD → 面板 → 全屏叠层 → 响应式。
+   所有源色只定义在 tokens.css（UI 9 色硬预算），其余文件只允许 color-mix()。 */
+
+@import './tokens.css';
+@import './base.css';
+@import './shell.css';
+@import './hud.css';
+@import './panels.css';
+@import './overlays.css';
+@import './responsive.css';

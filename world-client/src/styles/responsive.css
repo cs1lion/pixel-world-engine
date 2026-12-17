@@ -1,0 +1,68 @@
+/* ==========================================================================
+   响应式：窄屏下让信息栏与抽屉折行 / 全宽，不横向溢出
+   ========================================================================== */
+
+@media (max-width: 1000px) {
+  /* 画布固定 480×320 逻辑像素 @2x（960×640），窄屏不缩放画布本身，
+     改成舞台内部横向滚动，避免整页被撑出横向滚动条。 */
+  #stage {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding-bottom: 6px;
+  }
+}
+
+@media (max-width: 1024px) {
+  #topbar {
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: var(--gap-2);
+  }
+  .topbar-status {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+  }
+  #topbar-actions { grid-row: 1; grid-column: 2; }
+}
+
+@media (max-width: 720px) {
+  body { padding: 0 10px 36px; gap: 10px; }
+
+  #topbar { grid-template-columns: minmax(0, 1fr); padding: 10px 12px; }
+  #topbar-actions { grid-row: auto; grid-column: 1; justify-content: flex-start; }
+  .brand-sub { display: none; }
+
+  #entry-hint { flex-direction: column; }
+  #entry-hint .entry-hint-tag {
+    border-right: 0;
+    border-bottom: 1px solid var(--border-hair);
+  }
+  #entry-hint .entry-steps { gap: 3px 14px; }
+
+  .oracle { grid-template-columns: minmax(0, 1fr); padding: 10px 12px; }
+  .oracle-mark { display: none; }
+  .oracle .row { grid-row: auto; grid-column: 1; flex-wrap: wrap; }
+  .oracle button.primary { flex: 1 1 auto; }
+  #reply { padding-left: 2px; }
+
+  #queue { flex-direction: column; gap: 4px; }
+
+  #chronicle,
+  #daycard,
+  #villager-panel,
+  #stele-panel,
+  #building-panel,
+  #debug-panel {
+    left: 10px;
+    right: 10px;
+    width: auto;
+  }
+
+  .worldline-diff-columns { grid-template-columns: 1fr; }
+
+  #command-palette,
+  #help-sheet { padding: 6vh 10px 10px; }
+}

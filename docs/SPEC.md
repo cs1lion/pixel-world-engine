@@ -889,3 +889,42 @@ import `src/world/**`、不得出现 `WorldState` 标识符；`src/labs/` 是实
 > 这与本仓已经记过几次的「修过一次的错在别处复活」同源，但那次是同一句错话
 > 换了文件，这一次是**纠错清单里长出一句新的错话**——所以改完补记也要再审一遍。
 
+---
+
+## 第三部：v2 翻新增补（2026-12-17）
+
+### 16.1 前端装配层与样式体系
+
+- 入口 `world-client/src/main.ts` 只调 `app/bootstrap.ts`；Phaser 配置住在 `app/game.ts`，
+  面板绑定清单住在 `app/panels.ts`，命令面板内容表住在 `app/commands.ts`。
+- `index.html` 不再含内联 `<style>`；样式按层拆在 `src/styles/*.css`，由 `index.css` 顺序导入。
+- UI 9 色（深潮汐色系）只在 `src/styles/tokens.css` 定义，其余样式文件只允许 `color-mix()` 派生；
+  世界 24 色、与 `--amber` 共享 1 色、并集 32 的预算口径不变。
+
+### 16.2 交互契约
+
+- `Ctrl/Cmd+K` 打开神谕命令面板；命令全部复用既有通道（神谕台表单 / 顶栏按钮 / `Oracle` 只读门面），
+  不是第二条写世界的入口。
+- `?` 或顶栏帮助按钮打开观测手册；Esc 关闭最上层浮层（命令面板 → 手册）。
+- 神谕回执除写入 `#reply` 外，同步进右下角通知栈（最多 3 条，4.2 秒自动消失）。
+
+### 16.3 内核边界
+
+- `WorldCommand` / `SettledCommand` / `SimulationDeps` / `NewBuilding` / `DecisionRecord` /
+  `SleepRecord` / `MiracleKind` 与内核常量住在 `world/simulation-types.ts`；
+  `world/simulation.ts` re-export 公开类型，既有 import 路径保持兼容。
+- 确定性红线不变：`src/world/**` 继续禁用 `Date.now()` / `Math.random()` / 墙钟。
+
+### 16.4 服务端 API v2
+
+- `/api/v2/*` 使用统一信封：成功 `{ok: true, data, meta}`、失败 `{ok: false, error, meta}`；
+  `meta` 带 `api_version` / `server_version` / `request_id`。
+- 端点：`GET /api/v2/meta`、`GET /api/v2/events`、`GET /api/v2/world/summary`、
+  `GET /api/v2/memory/entries`、`GET /api/v2/memory/entry`、`POST /api/v2/world/intent`。
+- v1 `/api/*` 冻结为兼容面，响应形状不变；客户端迁移到 v2 之前不得改动或下线 v1。
+
+### 16.5 验收口径
+
+- 详细读数、回滚点与遗留清单见 `docs/V2_RENOVATION.md`；决策与备选否决见
+  `docs/adr/ADR_V2_RENOVATION.md`。
+

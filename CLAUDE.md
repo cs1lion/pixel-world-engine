@@ -7,6 +7,26 @@
 - 迭代目标暂存：`docs/iterations/`（目前：1027 迭代任务 1 · 内环、1027 迭代任务 2 · 外环）。
 - 美术设定（初版视觉基准）：《千与千寻视觉设定集》，见 `docs/art/`。
 
+## v2 翻新（2026-12-17）— 先读这一节再改前端
+
+- 完整报告：`docs/V2_RENOVATION.md`；决策：`docs/adr/ADR_V2_RENOVATION.md`；回滚点：tag `archive/pre-v2-renovation-20261217`
+- Final Mile 五阶段审计：`docs/final-mile/`（概览见 `README.md`「最终里程碑」段；含 5 份阶段报告、原始日志与模型检查产物）。
+- **入口与装配**：`world-client/src/main.ts` 只是 `bootstrap()` 一行；启动顺序 / Phaser 配置 / 建世界 /
+  面板绑定 / 命令表 / 存档 I/O 分别在 `src/app/{bootstrap,game,world-factory,panels,commands,save-io,debug-seed}.ts`。
+  改 Phaser 参数去 `app/game.ts`（`mat-pixel-crisp.test.ts` 读它）；加面板去 `app/panels.ts`。
+- **样式**：`index.html` 不再有 `<style>`；全部在 `src/styles/*.css`（`index.css` 按 tokens → base → shell →
+  hud → panels → overlays → responsive 导入）。**UI 9 色只在 `src/styles/tokens.css` 定义**，其余文件只用
+  `var()` / `color-mix()`；`audit-palette.mjs` 与 `palette-budget.test.ts` 扫描 `src/styles/*.css`。
+- **交互**：`Ctrl/Cmd+K` 命令面板（`ui/command-palette.ts` + `app/commands.ts`）；`?` 观测手册
+  （`ui/help-sheet.ts`）；右下角通知栈（`ui/toast.ts`，订阅 `Oracle.onResult`）；快捷键统一在 `ui/shell.ts`。
+- **内核契约**：`WorldCommand` / `SettledCommand` / `SimulationDeps` / `NewBuilding` / `DecisionRecord` /
+  `SleepRecord` / `MiracleKind` 与内核常量住在 `world/simulation-types.ts`；`world/simulation.ts` 只留
+  `Simulation` 类并 re-export 公开类型（旧 import 路径不变）。
+- **API v2**：`server/api_v2/`（`schemas.py` / `errors.py` / `router.py`），由 `events.api.create_app` 的
+  `mount_v2(app)` 挂载。成功 `{ok:true,data,meta}`、失败 `{ok:false,error:{code,message,details},meta}`；
+  `/api/*` 是冻结的 v1 兼容面，不要改它的响应形状。
+- 未切分的大文件：`scenes/SandboxScene.ts`、`world/memory/world.ts`（理由与后续拆法见报告「未切分的大文件」）。
+
 ## 命令
 
 前端在 `world-client/`，CI 的前端 job 跑的是这几条（`npm run check` 就是

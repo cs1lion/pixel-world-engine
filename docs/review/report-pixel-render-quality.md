@@ -31,7 +31,7 @@
 
 **Phaser 4.2.1 支持的像素渲染特性**:
 ```typescript
-// world-client/src/main.ts:154-170
+// world-client/src/app/game.ts#createGame
 const game = new Phaser.Game({
   type: Phaser.AUTO,              // WebGL2 优先
   width: VIEW_WIDTH,              // 480px

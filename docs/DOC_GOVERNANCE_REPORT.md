@@ -161,7 +161,7 @@ ffa3681 merge(feat): 外环造物接线并入 main（记忆持久化 v5 / 外环
 
 合入后这两处**已经由 feat 的内容取代**，没有需要再改的数字：
 
-- `README.md:31` 已是“187 个测试文件”，并带 `claim: test-file-count=187` 标记（完整注释形式，P3 提交带上来的）。
+- `README.md` 已带 `claim: test-file-count=187` 标记（完整注释形式，P3 提交带上来的；该行号在 v2 翻新后已迁移，不再钉行号）。
 - `docs/SETTING_DENGCHAO.md:172` 已是“当前的 v5”，并带 `claim: save-schema-version=5` 标记。
 
 因此本步没有“改数”，而是核实“合入是否已经把假话换掉”，并用 `audit-claims` 接住：`claims: markers=5 passed=5 failed=0`。仍按合入后的现实改了三处**措辞**（不是数字）：README 的“feat 分支快照 `4d4e309`”改为“合入 main 之后”；迭代索引与任务 2 的“仅 feat 分支 / main 未合入”改为“已合入 main”。
