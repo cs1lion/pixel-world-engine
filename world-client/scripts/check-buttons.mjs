@@ -345,6 +345,7 @@ for (const world of WORLDS) {
    */
   const resetOverlays = async () => {
     await page.evaluate(() => {
+      if (document.body.classList.contains('immersive')) document.querySelector('#immersive-exit')?.click();
       const palette = document.querySelector('#command-palette');
       if (palette !== null && !palette.hidden) document.querySelector('[data-palette-close]')?.click();
       const help = document.querySelector('#help-sheet');
@@ -431,6 +432,8 @@ for (const world of WORLDS) {
       help: document.querySelector('#help-sheet')?.hidden ?? true,
       worldMenu: document.querySelector('#world-switch-menu')?.hidden ?? true,
       llmToast: document.querySelector('#llm-live-toast')?.hidden ?? true,
+      hint: document.querySelector('#entry-hint')?.hidden ?? true,
+      immersive: document.body.classList.contains('immersive'),
       dock: (() => { const f = (el) => [...(el?.classList ?? [])].filter((cn) => cn === 'dock-left' || cn === 'dock-right').join(','); return f(document.querySelector('#chronicle')) + '|' + f(document.body); })(),
     })`);
 
@@ -449,6 +452,8 @@ for (const world of WORLDS) {
     after.help !== before.help ||
     after.worldMenu !== before.worldMenu ||
     after.llmToast !== before.llmToast ||
+    after.hint !== before.hint ||
+    after.immersive !== before.immersive ||
     after.dock !== before.dock;
 
   /**

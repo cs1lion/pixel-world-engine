@@ -30,24 +30,12 @@
       <nav id="topbar-actions" aria-label="主导航">
         <button type="button" id="chronicle-open" class="chip" aria-expanded="false" aria-controls="chronicle">镇志</button>
         <button type="button" id="daycard-open" class="chip" aria-expanded="false" aria-controls="daycard">日历</button>
-        <div id="camera-bar" role="group" aria-label="取景"></div>
         <button type="button" id="palette-open" class="chip" aria-haspopup="dialog" aria-controls="command-palette" title="打开神谕命令面板">
           <kbd>Ctrl</kbd><kbd>K</kbd><span>命令</span>
         </button>
         <button type="button" id="help-open" class="chip" aria-haspopup="dialog" aria-controls="help-sheet" title="帮助与快捷键" aria-label="帮助与快捷键">?</button>
       </nav>
     </header>
-
-    <!-- 开场指引：一条不挡画布的四步横条。第一次提交神谕或第一次点画布就收起。 -->
-    <section id="entry-hint" role="note" aria-label="上手指引">
-      <span class="entry-hint-tag">上手指引</span>
-      <ol class="entry-steps">
-        <li><span class="entry-step-no">01</span>在神谕台说一句话</li>
-        <li><span class="entry-step-no">02</span>点一位居民，看她记得什么</li>
-        <li><span class="entry-step-no">03</span>翻开镇志与日历看编年史</li>
-        <li><span class="entry-step-no">04</span>按 <kbd>Ctrl</kbd>+<kbd>K</kbd> 唤起命令面板</li>
-      </ol>
-    </section>
 
     <main id="stage">
       <div id="app"></div>
@@ -59,29 +47,59 @@
         <button type="button" id="village-follow" disabled>跟随</button>
       </div>
       <div id="minimap" role="group" aria-label="世界小地图"></div>
+      <!-- 取景与沉浸：收进画布右下角的浮层胶囊，顶栏只留导航与状态。 -->
+      <div id="stage-tools" role="group" aria-label="取景与沉浸">
+        <div id="camera-bar" role="group" aria-label="取景"></div>
+        <button type="button" id="immersive-toggle" aria-pressed="false" title="沉浸模式（I）：收起界面，只看画布">沉浸</button>
+      </div>
+      <!-- 开场指引：浮在画布左下角的小卡片，不占页面高度；第一次提交神谕、点画布或点收起后消失。 -->
+      <section id="entry-hint" role="note" aria-label="上手指引">
+        <div class="entry-hint-head">
+          <span class="entry-hint-tag">上手指引</span>
+          <button type="button" id="entry-hint-close" aria-label="收起上手指引">×</button>
+        </div>
+        <ol class="entry-steps">
+          <li><span class="entry-step-no">01</span><span>在神谕台说一句话</span></li>
+          <li><span class="entry-step-no">02</span><span>点一位居民，看她记得什么</span></li>
+          <li><span class="entry-step-no">03</span><span>翻开镇志与日历看编年史</span></li>
+          <li><span class="entry-step-no">04</span><span>按 <kbd>Ctrl</kbd>+<kbd>K</kbd> 唤起命令面板</span></li>
+        </ol>
+      </section>
     </main>
 
-    <div id="queue" hidden aria-label="手头的活">
-      <span class="label">在手</span>
-      <ul id="queue-list"></ul>
-    </div>
-
-    <div id="status" role="status">正在铺开世界：地形、灯与第一个人…</div>
-
-    <div id="clock-align" hidden role="status" aria-live="polite">
-      <span id="clock-align-text"></span>
-      <button class="primary" type="button" id="clock-align-yes">对齐到今天零点</button>
-      <button class="secondary" type="button" id="clock-align-no">暂不</button>
-    </div>
-
-    <form class="oracle" id="oracle" aria-label="降下神谕">
-      <span class="oracle-mark" aria-hidden="true">◈</span>
-      <div class="row">
-        <input id="utterance" autocomplete="off" placeholder="对世界说一句话：建一间工坊 / 下雨 / 查一下资料" aria-label="神谕内容" />
-        <button class="primary" type="submit">降下神谕</button>
+    <!-- 神谕台：状态行 + 神谕输入合成一块底部指挥坞，世界是主角，这里是唯一的主操作面。 -->
+    <section id="command-dock" aria-label="神谕台">
+      <div id="queue" hidden aria-label="手头的活">
+        <span class="label">在手</span>
+        <ul id="queue-list"></ul>
       </div>
-      <div id="reply" role="status" aria-live="polite"></div>
-    </form>
+
+      <div id="status" role="status">正在铺开世界：地形、灯与第一个人…</div>
+
+      <div id="clock-align" hidden role="status" aria-live="polite">
+        <span id="clock-align-text"></span>
+        <button class="primary" type="button" id="clock-align-yes">对齐到今天零点</button>
+        <button class="secondary" type="button" id="clock-align-no">暂不</button>
+      </div>
+
+      <form class="oracle" id="oracle" aria-label="降下神谕">
+        <span class="oracle-mark" aria-hidden="true">◈</span>
+        <div class="row">
+          <input id="utterance" autocomplete="off" placeholder="对世界说一句话：建一间工坊 / 下雨 / 查一下资料" aria-label="神谕内容" />
+          <button class="primary" type="submit">降下神谕</button>
+        </div>
+        <div class="oracle-suggest" role="group" aria-label="快捷神谕">
+          <span class="oracle-suggest-label">快捷</span>
+          <button type="button" class="oracle-chip" data-say="下雨">下雨</button>
+          <button type="button" class="oracle-chip" data-say="放晴">放晴</button>
+          <button type="button" class="oracle-chip" data-say="涨潮">涨潮</button>
+          <button type="button" class="oracle-chip" data-say="查一下资料">查一下资料</button>
+        </div>
+        <div id="reply" role="status" aria-live="polite"></div>
+      </form>
+    </section>
+
+    <button type="button" id="immersive-exit" class="immersive-exit" title="退出沉浸模式（Esc）">退出沉浸 <kbd>Esc</kbd></button>
 
     <!-- 维护条：造物、神迹、存档、时辰，以及写死的派活按钮。产品界面上不出现，
          只有 ?debug=1 才展开。世界自己的浏览器回归脚本靠它们驱动，所以删不得。 -->
@@ -306,6 +324,7 @@
                 <tr><td><kbd>Ctrl</kbd>+<kbd>K</kbd></td><td>打开 / 关闭神谕命令面板</td></tr>
                 <tr><td><kbd>Esc</kbd></td><td>关闭当前面板；输入框里则退出输入</td></tr>
                 <tr><td><kbd>D</kbd></td><td>调试模式下开关上帝调试面板</td></tr>
+                <tr><td><kbd>I</kbd></td><td>进入 / 退出沉浸模式（只留画布）</td></tr>
                 <tr><td><kbd>?</kbd></td><td>打开这本观测手册</td></tr>
               </tbody>
             </table>
@@ -313,6 +332,7 @@
           <section>
             <h3>面板地图</h3>
             <p>点画布里的居民、铺子或石碑会打开对应的侧栏；镇志与日历常驻顶栏。也可以从命令面板（<kbd>Ctrl</kbd>+<kbd>K</kbd>）直达。</p>
+            <p>取景（自由 / 跟随 / 导播）与「沉浸」浮在画布右下角。按 <kbd>I</kbd> 或 <kbd>Esc</kbd> 可以收起 / 恢复全部界面，只留画布与世界本身。</p>
             <div class="sheet-links">
               <button type="button" data-open-panel="chronicle-open">打开镇志</button>
               <button type="button" data-open-panel="daycard-open">打开日历</button>

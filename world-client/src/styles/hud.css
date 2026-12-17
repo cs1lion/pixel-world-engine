@@ -10,45 +10,48 @@
   left: 10px;
   z-index: var(--z-hud);
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
+  align-items: center;
   gap: 6px;
+  padding: 4px 7px;
+  background: color-mix(in srgb, var(--panel) 78%, transparent);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-pill);
+  box-shadow: 2px 2px 0 var(--shadow-soft);
   pointer-events: none;
 }
 
 #village-hud > * { pointer-events: auto; }
 
 #village-clock {
-  align-self: flex-start;
-  padding: 4px 10px;
+  padding: 0 3px 0 5px;
   color: var(--ink);
-  background: color-mix(in srgb, var(--panel) 92%, transparent);
-  border: 1px solid var(--border-soft);
-  border-left: 2px solid var(--amber);
-  border-radius: var(--radius-sm);
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  backdrop-filter: none;
   font-family: var(--font-pixel);
-  font-size: 11px;
+  font-size: 10px;
   line-height: 1.35;
   white-space: nowrap;
-  backdrop-filter: blur(8px);
-  box-shadow: 3px 3px 0 var(--shadow-soft);
 }
 
-#village-strip { display: flex; gap: 4px; }
+#village-strip { display: flex; gap: 3px; }
 
 .village-avatar {
   position: relative;
-  width: 28px;
-  height: 28px;
+  width: 24px;
+  height: 24px;
   padding: 0;
   color: var(--ink);
   background: color-mix(in srgb, var(--panel) 90%, transparent);
   border: 1px solid var(--border-soft);
   border-radius: var(--radius-sm);
-  font: 12px/1 var(--font-pixel);
+  font: 11px/1 var(--font-pixel);
   cursor: pointer;
-  backdrop-filter: blur(6px);
-  box-shadow: 2px 2px 0 var(--shadow-soft);
-  transition: transform 120ms ease, border-color 120ms ease;
+  box-shadow: none;
+  transition: transform var(--dur-fast) ease, border-color var(--dur-fast) ease;
 }
 
 .village-avatar:hover { transform: translateY(-1px); border-color: var(--amber); }
@@ -74,12 +77,14 @@
 }
 
 #village-follow {
-  align-self: flex-start;
-  padding: 2px 7px;
-  font-size: 10px;
+  padding: 2px 6px;
+  font-size: 9px;
+  border-color: var(--border-hair);
+  border-radius: var(--radius-pill);
+  background: transparent;
 }
 
-/* ── 右上角：小地图 ───────────────────────────────────────────────────── */
+/* ── 右上角：小地图（默认压低存在感，悬停/聚焦时恢复） ───────────────── */
 
 #minimap {
   position: absolute;
@@ -92,7 +97,10 @@
   border-radius: var(--radius-sm);
   box-shadow: 3px 3px 0 var(--shadow-soft);
   cursor: crosshair;
+  opacity: 0.82;
+  transition: opacity var(--dur-med) ease;
 }
+#minimap:hover { opacity: 1; }
 
 #minimap canvas { display: block; image-rendering: pixelated; }
 
@@ -230,13 +238,13 @@
 #toast-stack {
   position: fixed;
   right: 16px;
-  bottom: 16px;
+  top: 70px;
   z-index: var(--z-toast);
   display: flex;
-  flex-direction: column-reverse;
+  flex-direction: column;
   align-items: flex-end;
   gap: var(--gap-2);
-  max-width: min(360px, calc(100vw - 32px));
+  max-width: min(340px, calc(100vw - 32px));
   pointer-events: none;
 }
 
