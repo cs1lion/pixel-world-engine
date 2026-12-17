@@ -171,7 +171,7 @@ async function startEnvironment(tempRoot) {
 
   const client = spawn(
     process.execPath,
-    [join(CLIENT_DIR, 'node_modules', 'vite', 'bin', 'vite.js'), '--strictPort'],
+    [join(CLIENT_DIR, 'node_modules', 'vite', 'bin', 'vite.js'), '--host', '127.0.0.1', '--strictPort'],
     {
       cwd: CLIENT_DIR,
       env: {
