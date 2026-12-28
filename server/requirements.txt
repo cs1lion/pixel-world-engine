@@ -8,7 +8,7 @@
 # 的 TestClient 用法，所以显式列出并给上界，避免只由 fastapi 的传递依赖决定。
 fastapi>=0.110,<1.0
 uvicorn>=0.27,<1.0
-starlette>=0.40,<2.0
+starlette>=1.11.2,<2.0
 pytest>=7.4,<9.0
 # 业务代码（compiler/providers.py）仍用 httpx；Starlette 1.7 的 TestClient 改为优先
 # 使用 httpx2，未安装时会发 StarletteDeprecationWarning（2026-12-17 pytest 实测）。
